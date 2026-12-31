@@ -1,13 +1,19 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>中正探險隊｜消失的校徽 3D</title>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>中正探險隊｜時光隧道與消失的校徽 3D</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#a8dfe6;color:#163f44;font:bold 16px system-ui,"PingFang TC",sans-serif;overflow:hidden;user-select:none}canvas{display:block;touch-action:none;cursor:pointer}button{font:inherit;color:inherit;background:#fffbee;border:0;border-radius:16px;padding:12px 17px;box-shadow:0 3px #193f4540;cursor:pointer;touch-action:manipulation}button:hover{filter:brightness(1.07);transform:translateY(-1px)}header,footer{position:fixed;display:flex;align-items:center;gap:10px;left:3%;right:3%;pointer-events:none}header{top:3%}footer{bottom:3%}header>*,footer>*{pointer-events:auto}.brand{font-size:clamp(18px,2vw,30px);letter-spacing:2px;text-shadow:0 2px #fffb}small{display:block;font-size:12px;letter-spacing:2px;margin-top:4px}.grow{flex:1;pointer-events:none}.gold{background:#ffcf50}.dark{background:#16474a;color:ivory}.tip{margin:auto;background:#143f43ed;color:white;padding:13px 21px;border-radius:30px;text-align:center;font-size:15px}.tip b{color:#ffda70}dialog{border:0;border-radius:26px;width:min(425px,92vw);padding:26px;background:#fffbed;color:inherit;box-shadow:0 15px 60px #1236}dialog::backdrop{background:#113d4b77;backdrop-filter:blur(3px)}dialog button{margin:5px 0;background:#e3efdf;width:100%}h2{margin:8px 0}p{font-weight:500;line-height:1.7;margin:10px 0}#feedback{color:#a34228;font-size:15px}.close{float:right;width:36px;padding:6px;margin:0}.row{display:flex;gap:8px}input{font:inherit;width:100%;padding:10px;letter-spacing:6px;text-align:center;border-radius:12px;border:2px solid #b0cabe}#back{position:fixed;right:3%;bottom:14%;display:none}
 @media(max-width:650px){button{padding:10px;font-size:14px}header{gap:6px}.tip{font-size:13px;padding:11px}small{font-size:10px}.brand{letter-spacing:0}footer{gap:4px}header{top:14px}footer{bottom:15px}}
 header{background:#fffdf2f2;border-radius:20px;padding:10px 14px;box-shadow:0 5px 20px #15374224;right:auto;gap:22px}.brand{font-size:21px}aside{position:fixed;right:3%;top:3%;border:4px solid #fffbed;border-radius:20px;overflow:hidden;box-shadow:0 5px 20px #15374230}#map{width:170px;height:170px}#pad{position:fixed;bottom:16%;left:4%;width:105px;height:105px;border:2px solid #fff9;border-radius:100%;background:#123e484f;touch-action:none}#knob{margin:29px;width:43px;height:43px;border-radius:100%;background:#fffdf1ed;box-shadow:0 3px 6px #1234}dialog{max-height:90dvh;overflow:auto}#view{cursor:grab}#view:active{cursor:grabbing}button{font-weight:700}#back{bottom:17%}
 @media(max-width:720px){header{left:3%;right:3%;padding:7px;gap:5px}.brand{font-size:16px}#map{width:118px;height:118px}aside{top:87px}#pad{bottom:13%}.tip{max-width:55vw}#back{bottom:14%}}@media(max-height:500px){#map{width:107px;height:107px}aside{top:10px}header{right:auto}.brand{font-size:15px}#pad{bottom:21%}}
+
+.track{display:flex;gap:3px}.track span{flex:1;background:#e1e7dc;border-radius:6px;text-align:center;padding:6px 0;font-size:13px}.track .pass{background:#167368;color:white}.track .here{background:#ffcf50}
+details,.ticket{background:#e2efe6;border-radius:16px;padding:12px 16px;line-height:1.7}summary{cursor:pointer;color:#126559}.stone,.ticket{text-align:center;font-size:20px}.stone{font-family:serif}.ticket{border:2px dashed #36786a;margin:32px 0 14px}.ticket h2{letter-spacing:4px}#guess{letter-spacing:1px}#original{width:min(830px,97vw);height:92dvh;padding:12px}#original iframe{border:none;width:100%;height:calc(100% - 52px)}#original a{color:inherit;display:inline-block;padding:9px}#original button{width:auto;float:right;padding:8px}
+@media(max-width:860px){header{gap:5px;padding:6px}header button{padding:10px 8px;font-size:14px}.brand{font-size:15px;letter-spacing:0}}
+@media(max-width:520px){header{flex-wrap:wrap;right:3%}.brand{width:100%;display:flex;justify-content:space-between}.grow{display:none}header button{flex:auto}aside{top:105px}}
+@media(max-height:500px){header{max-width:calc(94vw - 125px);flex-wrap:wrap}.brand{display:none}#pad{width:82px;height:82px}#knob{margin:18px}}
 </style>
-<canvas id="view"></canvas><header><div class="brand">中正探險隊 3D<small>梧棲中正國小 ・ V2.1</small></div><span class="grow"></span><button class="gold" onclick="journal()" id="book"></button><button onclick="help()">玩法</button></header>
+<canvas id="view"></canvas><header><div class="brand">中正探險隊 3D<small>梧棲中正國小 ・ V3.0</small></div><span class="grow"></span><button class="dark" onclick="tunnelHome()">時光隧道</button><button class="gold" onclick="journal()" id="book"></button><button onclick="help()">玩法</button></header>
 <aside><canvas id="map" width="360" height="360"></canvas></aside><div id="pad"><div id="knob"></div></div><footer><button onclick="zoom()" id="zoom">俯瞰</button><div class="tip" id="tip"></div><button onclick="look()" class="dark">調查</button></footer><button id="back" onclick="go(5)">回校門</button>
-<dialog id="pop"><button class="close" onclick="pop.close()">✕</button><small>中正探險隊　／　校園任務</small><section id="panel"></section></dialog>
+<dialog id="original"><button onclick="$('original').close()">返回校園</button><a href="https://docs.google.com/forms/d/e/1FAIpQLSfI1L76VhX_YZpBxPj-6D6VfNw2DuT4T8D6R4qQx2rSvwRrcg/viewform?usp=header" target="_blank" rel="noopener">無法顯示？另開表單 ↗</a><iframe title="時光隧道實境解謎" id="sheet"></iframe></dialog><dialog id="pop"><button class="close" onclick="pop.close()">✕</button><small>中正探險隊　／　校園任務</small><section id="panel"></section></dialog>
 <script>
 /*The MIT License
 
@@ -57,9 +63,45 @@ let x=25,z=16,path=[],dest=-1,closeup=false,W,H,S,ox,oy,hit=[],t=0,last=0,keys={
 try{let data=JSON.parse(localStorage.zzQuest3D2||'{}');done=data.done||[];won=!!data.won}catch{saveOK=false}
 function save(){try{localStorage.zzQuest3D2=JSON.stringify({done,won})}catch{saveOK=false}}
 function show(s){$('panel').innerHTML=s;if(!pop.open)pop.showModal();keys={}}
-function help(){show('<h2>消失的校徽</h2><p>場景參考梧棲中正國小衛星圖與 115 學年度教室配置圖。風雨球場外觀為示意，時鐘、信箱和解謎道具為故事設定。校慶前一天，展示櫃裡的校徽不見了！桌上留著一句話：「走遍五個角落，回校門找我。」</p><p>用方向鍵、WASD 或左下搖桿走動。拖曳畫面可環視，滾輪可縮放，Q、E 可轉向。點手帳或地圖選地點自動帶路。到站後按「調查」答題，按「觀察現場」可看完整線索。</p><p>五個地點順序不限。線索會記在手帳，最後按編號開鎖。</p><button class="gold" onclick="pop.close()">出發</button><button onclick="resetAsk()">重新開始</button>')}
+const missions=[
+[5,'學校淹水啦！','以前學校地勢低窪，一下大雨，教室四周就變成沼澤。重建工程從民國 68 年 8 月開始，快找找《重建感言》！','重建工程在民國幾年完工？','70','年代推理｜從 68 年往後數，隔年是 69 年，再隔一年才是完工那年。'],
+[1,'民族救星？！','「我和學校同名，在這裡守護大家六十多年了。」當年的家長會長請他來到中正國小。','誰派民族救星來中正國小？','李義修','姓名拼圖｜把「修、李、義」排成姓名。姓氏是木子李，名字的第一個字是正義的義。'],
+[3,'校園地圖','他遞給你一張缺了一角的地圖。這座建築讓全校師生能在室內集會、表演，也留下了校史紀錄。','地圖上遺失的是什麼地方？','活動中心','地圖殘片｜活 □ 中 □　從「心、場、動、室」挑兩字補上。'],
+[4,'活動中心','創校五十年時，學校為了改善室外教學的不便，興建了活動中心。試著還原八個字。','從右欄往左欄，每欄從上讀到下。','梧棲中正學有專精','碑文拼圖｜右邊是學校的地名與校名，左邊形容學習有專長。<div class="stone">學　梧<br>有　棲<br>專　中<br>精　正</div>'],
+[1,'不可以說謊','章魚總是騙大家有鯊魚來了。直到真的遇到鯊魚，牠大聲呼救，卻再也沒有人相信牠。','故事提醒我們要重視哪一種品德？','誠信|誠實守信|誠實|當誠信的小孩','讀讀兩句話的第一個字。<br>誠懇地說出事實。<br>信守自己做過的承諾。'],
+[0,'樓要倒啦！','有棟老校舍因鋼筋鏽蝕、耐震不足而拆除重建。民國 110 年 8 月 6 日開工，112 年 9 月 28 日完工。','這棟樓叫什麼名字？','信義樓','樓名密碼｜取「信守承諾」和「義不容辭」的第一個字，最後加上「樓」。'],
+[0,'沒錯！就是信義樓','設計師把天空和海邊的風景藏進了建築裡。你看見白雲了嗎？','除了雲朵，另一個設計靈感是什麼？','海浪|海浪為發想|波浪','聽聲辨景｜一波又一波，拍打著海岸，退去時留下白色泡沫。'],
+[2,'大隊接力！','小企鵝拚命往前跑，隊友在前方伸出手。每一棒都順利交接，牠們終於拿下第一名！','小企鵝想告訴大家什麼？','合作|團隊合作|互相合作|團結合作|分工合作','隊伍口號｜團結 □ □，一起完成一個人做不到的事。'],
+[6,'神秘的小精靈','有人看書、有人聊天，也有人提著小燈迎接大家。把四個角落的小精靈都算進去。','校園裡共有幾隻小精靈？','11','精靈點名｜每顆星代表一隻。<br>閱讀區　★★★<br>聊天區　★★★★<br>提燈區　★★<br>大門口　★★'],
+[3,'和平路','最後一站來到和平路三段。新家就在這條路上，隔壁是信義路。別跑太快，小心糾察隊！','哪一班住在和平路三段旁邊？請填三位數字。','502','門牌解碼｜五年乙班。年級放百位，甲班是 01，乙班是 02。']
+]
+let tunnel=false,stage=0,stored=true
+const progressKey='ccpsTunnel1'
+try{let n=Number(localStorage.getItem(progressKey));if(Number.isInteger(n)&&n>=0&&n<=10)stage=n}catch{stored=false}
+function record(n){stage=n;try{localStorage.setItem(progressKey,String(n))}catch{stored=false}refreshHUD()}
+function tunnelHome(){
+ show('<h2>時光隧道</h2><small>謝亦書老師設計　・　校園實境解謎</small><p>你真的熟悉中正國小嗎？穿過十段校園記憶，就能領到寒假通行證！</p><div class="track">'+missions.map((m,i)=>'<span class="'+(i<stage?'pass':i===stage?'here':'')+'">'+(i<stage?'✓':i+1)+'</span>').join('')+'</div><p>'+(stage===10?'十章全數完成！':'第 '+(stage+1)+' 章　'+missions[stage][1])+'</p><button class="gold" onclick="enterTunnel()">'+(stage===10?'查看寒假通行證':stage?'繼續闖關':'出發，帶我到第一站')+'</button><p>3D 版採用模擬站點與改編線索。'+(stored?'進度只存在此瀏覽器。':'目前無法儲存，請一次完成。')+'</p><button onclick="openOriginal()">原圖實境版・Google 表單 ↗</button><small>需繳交時請另填原表單，遊戲不會自動送出。</small><button onclick="tunnel=false;cancelRoute();pop.close()">回到消失的校徽</button>'+(stage?'<button onclick="resetTunnel()">重玩時光隧道</button>':''))
+ pop.scrollTop=0
+}
+function openOriginal(){pop.close();$('original').showModal();if(!$('sheet').hasAttribute('src'))$('sheet').src='https://docs.google.com/forms/d/e/1FAIpQLSfI1L76VhX_YZpBxPj-6D6VfNw2DuT4T8D6R4qQx2rSvwRrcg/viewform?embedded=true'}
+function resetTunnel(){show('<h2>清除時光隧道進度？</h2><p>不影響校徽任務及 Google 表單。</p><button onclick="tunnelHome()">保留進度</button><button onclick="record(0);tunnelHome()">清除十章進度</button>')}
+function enterTunnel(){tunnel=true;cancelRoute();if(stage===10)return certificate();let target=missions[stage][0];if(near===target)return challenge();go(target)}
+function challenge(){
+ let m=missions[stage],numeric=[0,8,9].includes(stage)
+ show('<small>時光隧道　／　'+(stage+1)+' · 10</small><h2>'+m[1]+'</h2><p>'+m[2]+'</p><details '+(stage===3||stage===8?'open':'')+'><summary>查看線索</summary>'+m[5]+'</details><p>'+m[3]+'</p><form id="reply"><input id="guess" required aria-label="答案" maxlength="32" autocomplete="off" '+(numeric?'inputmode="numeric" placeholder="請填數字"':'placeholder="輸入答案"')+'><p role="status" id="feedback"></p><button class="gold">確認答案</button></form><button onclick="tunnelHome()">任務手帳</button>')
+ pop.scrollTop=0
+ $('reply').onsubmit=e=>{e.preventDefault()
+ let v=$('guess').value.normalize('NFKC').replace(/[\s、。，！!]/g,'').replace(/^民國(\d+)年?$/,'$1')
+ if(!m[4].split('|').includes(v)){$('feedback').textContent='再想想，展開「查看線索」找找答案。';return}
+ record(stage+1)
+ if(stage===10)return certificate()
+ show('<small>時光隧道　／　已完成 '+stage+' 章</small><h2>✓ '+m[1]+'</h2><p>答對了！答案是「'+m[4].split('|')[0]+'」。</p><button class="gold" onclick="enterTunnel()">第 '+(stage+1)+' 章　'+missions[stage][1]+' →</button><button onclick="pop.close()">先逛逛校園</button>')
+ }
+}
+function certificate(){show('<div class="ticket"><small>中正國小　✦　時光隧道</small><h2>寒假通行證</h2>★　10 / 10　★<p>恭喜你完成最後的考驗！<br>可以開開心心地放寒假囉！<br>新年快樂，恭喜發財！</p></div><button class="gold" onclick="tunnelHome()">任務手帳</button><button onclick="tunnel=false;cancelRoute();pop.close()">回到消失的校徽</button>')}
+function help(){if(tunnel)return tunnelHome();show('<h2>消失的校徽</h2><p>場景參考梧棲中正國小衛星圖與 115 學年度教室配置圖。風雨球場外觀為示意，時鐘、信箱和解謎道具為故事設定。校慶前一天，展示櫃裡的校徽不見了！桌上留著一句話：「走遍五個角落，回校門找我。」</p><p>用方向鍵、WASD 或左下搖桿走動。拖曳畫面可環視，滾輪可縮放，Q、E 可轉向。點手帳或地圖選地點自動帶路。到站後按「調查」答題，按「觀察現場」可看完整線索。</p><p>五個地點順序不限。線索會記在手帳，最後按編號開鎖。</p><button class="gold" onclick="pop.close()">出發</button><button onclick="resetAsk()">重新開始</button>')}
 function resetAsk(){show('<h2>清除這次進度？</h2><button onclick="pop.close()">保留進度</button><button onclick="done=[];won=false;save();x=25;z=16;yaw=-pi/2;pitch=.055;dist=8.2;overview=false;dest=-1;path=[];closeup=false;refreshHUD();pop.close()">清除並回到校門</button>')}
-function journal(){show('<h2>線索手帳</h2><p>依 ① 到 ⑤ 排列數字，就能找回校徽。</p>'+stops.map((a,i)=>'<button onclick="go('+i+')">'+('①②③④⑤◆★'[i])+'　'+a[2]+'　'+(done.includes(i)?'✓ '+a[8]:i==5?'開鎖':i==6?'自由探索 →':'前往 →')+'</button>').join('')+'<small>'+(saveOK?'進度保存在此瀏覽器':'瀏覽器未開放儲存，請一次完成')+'</small>')}
+function journal(){if(tunnel)return tunnelHome();show('<h2>線索手帳</h2><p>依 ① 到 ⑤ 排列數字，就能找回校徽。</p>'+stops.map((a,i)=>'<button onclick="go('+i+')">'+('①②③④⑤◆★'[i])+'　'+a[2]+'　'+(done.includes(i)?'✓ '+a[8]:i==5?'開鎖':i==6?'自由探索 →':'前往 →')+'</button>').join('')+'<small>'+(saveOK?'進度保存在此瀏覽器':'瀏覽器未開放儲存，請一次完成')+'</small>')}
 function ask(i){let a=stops[i];if(i==5)return lock();if(i===6)return show('<h2>★ 風雨球場</h2><p>你走到跑道西側了。從球場東側往外看，找找藍色跑道和另外兩座球場。</p><p>這裡是自由探索地點，離開前可以轉動視角看看屋頂的三角形支架。</p><button class="gold" onclick="pop.close();yaw=Math.PI/2;pitch=.09;dist=3.2">面向跑道</button><button onclick="journal()">選擇下一站</button>');show('<h2>'+('①②③④⑤'[i])+' '+a[2]+'</h2>'+(done.includes(i)?'<p>'+a[7]+'</p><button class="gold" onclick="journal()">線索 '+a[8]+'　查看手帳</button>':'<p>'+a[3]+'</p>'+a[4].map((v,j)=>'<button onclick="answer('+i+','+j+')">'+v+'</button>').join('')+'<p id="feedback"></p><button class="dark" onclick="inspect('+i+')">觀察現場</button>'))}
 
 function inspect(i){pop.close();align(i);refreshHUD();$('tip').textContent='觀察後按「調查」'}
@@ -205,11 +247,12 @@ const map=$('map'),mc=map.getContext('2d')
 function valid(a,b,p=.45,h=1){return a>=-22&&(a<=21||a<=25&&b>=14&&b<=18)&&b>=-28&&b<=32&&!walls.some(([l,r,u,v,H])=>h<H+.25&&a>l-p&&a<r+p&&b>u-p&&b<v+p)}
 function refreshHUD(){let msg=near>=0?'調查 · '+stops[near][2]:dest>=0?'帶路中 · '+stops[dest][2]:won?'已找回校徽！':done.length===5?'回校門信箱開鎖':'點手帳帶路 ・ 地圖「風」可到風雨球場'
 if(dest>=0)msg='帶路中 · '+stops[dest][2]
-let id=msg+done.length+overview;if(id===previous)return;previous=id;$('book').textContent='手帳 '+done.length+'/5';$('tip').textContent=msg;$('zoom').textContent=overview?'返回':'俯瞰';$('back').style.display=dest>=0?'block':'none';$('back').textContent='停止帶路';$('back').onclick=cancelRoute}
+if(tunnel)msg=stage===10?'十章完成 · 查看通行證':dest>=0?'帶路中 · '+stops[dest][2]:near===missions[stage][0]?'第 '+(stage+1)+' 章 · 按調查':'按調查前往第 '+(stage+1)+' 章'
+let id=String(tunnel)+stage+msg+done.length+overview;if(id===previous)return;previous=id;$('book').textContent=tunnel?'手帳 '+stage+'/10':'手帳 '+done.length+'/5';$('tip').textContent=msg;$('zoom').textContent=overview?'返回':'俯瞰';$('back').style.display=dest>=0?'block':'none';$('back').textContent='停止帶路';$('back').onclick=cancelRoute}
 function cancelRoute(){dest=-1;path=[];refreshHUD()}
 function zoom(){overview=!overview;refreshHUD()}
 function align(i){overview=false;yaw=[0,0,0,pi,0,pi/2,0][i];pitch=[.12,.015,.91,.015,.23,.11,.08][i];dist=[6,4.2,14,6,6,5,3.8][i];hero.rotation.y=-yaw;refreshHUD()}
-function look(){if(near<0)return journal();cancelRoute();ask(near)}
+function look(){if(tunnel)return enterTunnel();if(near<0)return journal();cancelRoute();ask(near)}
 function go(i){pop.close();overview=false;let [a,b]=stops[i],q=[],seen=new Set()
 for(let k=0;k<=2&&!q.length;k++)for(let u=Math.floor(x)-k;u<=Math.ceil(x)+k;u++)for(let v=Math.floor(z)-k;v<=Math.ceil(z)+k;v++)if(valid(u,v)&&valid((x+u)/2,(z+v)/2))q.push([u,v,[]])
 q.sort((a,b)=>Math.hypot(x-a[0],z-a[1])-Math.hypot(x-b[0],z-b[1]))
@@ -234,19 +277,19 @@ function mini(){mc.setTransform(6,0,0,5.45,180,168);mc.fillStyle='#b6da94';mc.fi
 for(let [l,r,u,v,h] of walls)if(h>2&&r-l>1){mc.fillStyle='#936954';mc.fillRect(l,u,r-l,v-u)}
 mc.fillStyle='#205878';mc.fillRect(-22.5,-28,10,14.6);mc.fillStyle='#7dc2d6';mc.fillRect(-17.8,-28,.6,14.6);mc.fillStyle='#146e71';for(let [u,v] of path)mc.fillRect(u-.32,v-.32,.64,.64)
 mc.textAlign='center';mc.textBaseline='middle';mc.font='bold 4px system-ui'
-stops.forEach(([u,v],i)=>{mc.fillStyle=done.includes(i)?'#077d63':'#fffbed';mc.beginPath();mc.arc(u,v,2.8,0,tau);mc.fill();mc.fillStyle=done.includes(i)?'white':'#19404a';mc.fillText(i==5?'門':i==6?'風':i+1,u,v)})
+stops.forEach(([u,v],i)=>{if(tunnel&&missions[stage]?.[0]!==i)return;mc.fillStyle=tunnel?'#ffcf50':done.includes(i)?'#077d63':'#fffbed';mc.beginPath();mc.arc(u,v,2.8,0,tau);mc.fill();mc.fillStyle=done.includes(i)?'white':'#19404a';mc.fillText(tunnel?'★':i==5?'門':i==6?'風':i+1,u,v)})
 mc.fillStyle='#16474a';mc.fillText('N',-26,-26);mc.translate(x,z);mc.rotate(yaw);mc.beginPath();mc.moveTo(0,-3);mc.lineTo(1.8,1.9);mc.lineTo(0,1);mc.lineTo(-1.8,1.9);mc.closePath();mc.fillStyle='#f74c2d';mc.strokeStyle='white';mc.lineWidth=.45;mc.fill();mc.stroke()}
-map.onclick=e=>{let a=(e.offsetX*360/map.clientWidth-180)/6,b=(e.offsetY*360/map.clientHeight-168)/5.45;let i=Math.abs(a-courtX)<5.25&&Math.abs(b-courtZ)<7.5?6:stops.findIndex(([u,v])=>Math.hypot(u-a,v-b)<4.5);if(i>=0)go(i);else zoom()}
+map.onclick=e=>{if(tunnel)return enterTunnel();let a=(e.offsetX*360/map.clientWidth-180)/6,b=(e.offsetY*360/map.clientHeight-168)/5.45;let i=Math.abs(a-courtX)<5.25&&Math.abs(b-courtZ)<7.5?6:stops.findIndex(([u,v])=>Math.hypot(u-a,v-b)<4.5);if(i>=0)go(i);else zoom()}
 c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)}
 c.onpointermove=e=>{if(!drag)return;manual=true;overview=false;yaw-=(e.clientX-drag[0])*.008;pitch=Math.min(1.22,Math.max(-.06,pitch+(e.clientY-drag[1])*.006));drag=[e.clientX,e.clientY]}
 c.onlostpointercapture=()=>drag=null
 c.onwheel=e=>{dist=Math.max(2,Math.min(15,dist+e.deltaY*.009));overview=false}
 const pad=$('pad');function joystick(e){if(!pad.hasPointerCapture(e.pointerId))return;let p=pad.getBoundingClientRect(),u=e.clientX-p.left-p.width/2,v=e.clientY-p.top-p.height/2,d=Math.max(32,Math.hypot(u,v));stick=[u/d,v/d];$('knob').style.transform='translate('+stick[0]*32+'px,'+stick[1]*32+'px)'}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);joystick(e)};pad.onpointermove=joystick;pad.onlostpointercapture=()=>{stick=[0,0];$('knob').style.transform='none'}
-window.onkeydown=e=>{if(pop.open)return;keys[e.key.toLowerCase()]=1;if([' ','Enter','f','F'].includes(e.key)&&!e.repeat){e.preventDefault();look()}}
+window.onkeydown=e=>{if(pop.open||$('original').open)return;keys[e.key.toLowerCase()]=1;if([' ','Enter','f','F'].includes(e.key)&&!e.repeat){e.preventDefault();look()}}
 window.onkeyup=e=>delete keys[e.key.toLowerCase()];window.onblur=()=>{keys={};stick=[0,0]}
 function resize(){cam.aspect=innerWidth/innerHeight;cam.far=Math.max(240,100/cam.aspect);cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight)}
-function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(!pop.open)move(dt);camera();mini();pins.forEach(([r,f],i)=>{f.rotation.y=now*.002;f.position.y=1.2+Math.sin(now*.003)*.17;f.visible=i!==near;r.material.color.set(done.includes(i)?0x1dc785:0xffbc21)});renderer.render(scene,cam);requestAnimationFrame(frame)}
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(!pop.open&&!$("original").open)move(dt);camera();mini();pins.forEach(([r,f],i)=>{f.rotation.y=now*.002;f.position.y=1.2+Math.sin(now*.003)*.17;r.visible=!tunnel||missions[stage]?.[0]===i;f.visible=r.visible&&i!==near;r.material.color.set(!tunnel&&done.includes(i)?0x1dc785:0xffbc21)});renderer.render(scene,cam);requestAnimationFrame(frame)}
 window.onresize=resize;resize();refreshHUD();requestAnimationFrame(frame)
 
 </script></html>
