@@ -32,13 +32,25 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 #studentTag{position:fixed;left:0;top:0;will-change:transform}
 #sampleName{max-width:90%;flex:none;margin-top:5px}
 @media(max-width:615px){#identity{gap:6px;margin-bottom:8px}#identity small{width:100%;font-size:12px}#preview{width:min(180px,24dvh)}}
+.guest{position:fixed;left:0;top:0;background:#254d80f2}
+#roomBox input{display:block;width:100%;font:500 16px system-ui;border:1px solid #a2bdb7;border-radius:12px;padding:11px;margin:6px 0 12px;user-select:text}
+#roomBox button{margin:5px 0}#roomBox p{font-size:14px}#roomTitle{user-select:text}#members{overflow-wrap:anywhere}#netStatus{color:#a34620}#roomBox .closeRoom{float:right;width:42px;min-height:35px;padding:5px;margin:0}
+@media(max-width:760px){header{gap:4px;left:6px}header button{padding:8px}.brand small,.brand svg{display:none}.brand{padding:8px;font-size:14px}}
+@media(max-width:375px){header button{font-size:13px;padding:6px}.brand{padding:5px;font-size:12px}}
 </style>
 <canvas id="view" aria-label="中正國小 3D 校園"></canvas><div class="nameTag" id="studentTag" hidden dir="auto"></div>
-<header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
+<header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button id="multi" onclick="openRoom()">多人</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
 <nav><select id="spot" aria-label="景點"></select><button id="air" onclick="toggleAir()">空拍</button><button id="eye" onclick="eyeView()">第一人稱</button><button id="light" onclick="lighting()">傍晚</button></nav>
 <aside><canvas id="map" width="360" height="360" aria-label="校園小地圖，點選地點切換"></canvas></aside>
 <div id="pad" hidden><div id="knob"></div></div><footer><span id="caption"></span><button id="action" onclick="toggleAir()">進入校園</button></footer>
-<dialog id="wardrobe" aria-labelledby="pickTitle"><h2 id="pickTitle">選擇學生造型</h2><div id="identity"><label for="studentName">姓名</label><input id="studentName" placeholder="姓名或暱稱（選填）" dir="auto" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="nameNote"><small id="nameNote">只有自己看得到，重新整理後清除。</small></div><div class="fitting"><div class="mirror"><div class="nameTag" id="sampleName" dir="auto"></div><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
+<dialog id="roomBox" aria-labelledby="roomTitle"><button class="closeRoom" aria-label="關閉" onclick="roomBox.close()">✕</button><h2 id="roomTitle">多人校園</h2>
+<div id="entry"><p>同房的人會看到你的名字、造型和校園位置。請使用暱稱或座號，房號只給同學。連線使用 PeerJS，房主需保持頁面開啟。</p>
+<label>姓名或暱稱<input id="alias" maxlength="16" autocomplete="off" placeholder="例如：小松鼠"></label>
+<label>房號<input id="roomNumber" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="加入時輸入 8 位數"></label>
+<button class="main" onclick="startRoom(false)">加入房間</button><button onclick="startRoom(true)">建立房間</button></div>
+<div id="activeRoom" hidden><p id="members"></p><button class="main" onclick="roomBox.close()">回校園</button><button id="lockRoom" onclick="locked=!locked;roster()">鎖定房間</button></div>
+<p id="netStatus" role="status"></p><button id="exitRoom" hidden onclick="disconnectRoom()">取消連線</button></dialog>
+<dialog id="wardrobe" aria-labelledby="pickTitle"><h2 id="pickTitle">選擇學生造型</h2><div id="identity"><label for="studentName">姓名</label><input id="studentName" placeholder="姓名或暱稱（選填）" dir="auto" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="nameNote"><small id="nameNote">單人時只有自己看得到，重新整理後清除。</small></div><div class="fitting"><div class="mirror"><div class="nameTag" id="sampleName" dir="auto"></div><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
 /*The MIT License
 
 Copyright © 2010-2025 three.js authors
@@ -328,8 +340,8 @@ $('choices').onclick=e=>{
 const studentInput=$('studentName'),tag=$('studentTag'),sample=$('sampleName'),headPoint=new T.Vector3()
 studentInput.oninput=()=>{sample.textContent=studentInput.value.trim()}
 wardrobe.addEventListener('close',()=>{studentInput.value='';sample.textContent=''})
-function placeTag(){
- if(!tag.textContent||!hero.visible){tag.hidden=true;return}
+function placeTag(hero,tag){
+ if(air||!tag.textContent||!hero.visible){tag.hidden=true;return}
  headPoint.copy(hero.position);headPoint.y+=2.2;headPoint.project(cam)
  tag.hidden=headPoint.z>1||headPoint.z< -1||headPoint.y>1||headPoint.y< -1
  if(!tag.hidden)tag.style.transform='translate('+Math.round((headPoint.x+1)*innerWidth/2)+'px,'+Math.round((1-headPoint.y)*innerHeight/2-7)+'px) translate(-50%,-100%)'
@@ -344,6 +356,7 @@ let fingerX
 preview.onpointerdown=e=>{preview.setPointerCapture(e.pointerId);fingerX=e.clientX}
 preview.onpointermove=e=>{if(preview.hasPointerCapture(e.pointerId)){model.rotation.y+=(e.clientX-fingerX)*.02;fingerX=e.clientX;redraw()}}
 function wear(){
+ if(online&&!studentInput.value.trim()){studentInput.value=tag.textContent;sample.textContent=tag.textContent;studentInput.focus();return}
  tag.textContent=studentInput.value.trim()
  saved=draft.slice();dress(hero,saved)
  try{localStorage.setItem(profileKey,JSON.stringify(saved))}catch{}
@@ -411,10 +424,135 @@ c.onlostpointercapture=e=>fingers.delete(e.pointerId)
 c.onwheel=e=>{e.preventDefault();scale(Math.exp(e.deltaY*.001))}
 const pad=$('pad');function joystick(e){if(!pad.hasPointerCapture(e.pointerId))return;let p=pad.getBoundingClientRect(),u=e.clientX-p.left-p.width/2,v=e.clientY-p.top-p.height/2,d=Math.max(32,Math.hypot(u,v));stick=[u/d,v/d];$('knob').style.transform='translate('+stick[0]*32+'px,'+stick[1]*32+'px)'}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);joystick(e)};pad.onpointermove=joystick;pad.onlostpointercapture=()=>{stick=[0,0];$('knob').style.transform='none'}
-window.onkeydown=e=>{if(pop.open||wardrobe.open||e.target===spot)return;keys[e.key.toLowerCase()]=1}
+window.onkeydown=e=>{if(roomBox.open||pop.open||wardrobe.open||e.target===spot)return;keys[e.key.toLowerCase()]=1}
 spot.onchange=(()=>{let fn=spot.onchange;return ()=>{fn();spot.blur()}})()
 window.onkeyup=e=>delete keys[e.key.toLowerCase()];window.onblur=()=>{keys={};stick=[0,0]}
 function resize(){cam.aspect=innerWidth/innerHeight;cam.far=Math.max(280,170/cam.aspect);cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight)}
-function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(wardrobe.open){requestAnimationFrame(frame);return}if(!pop.open)move(dt);camera();mini();renderer.render(scene,cam);placeTag();requestAnimationFrame(frame)}
+const roomBox=$('roomBox'),others=new Map(),links=new Map()
+let network=null,hosting=false,online=false,locked=false,code='',myId='',attempt=0,limitTimer,peerLoad
+function loadPeer(){
+ if(window.Peer)return Promise.resolve()
+ if(!peerLoad)peerLoad=new Promise((resolve,reject)=>{
+ const script=document.createElement('script')
+ script.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'
+ script.onload=resolve;script.onerror=()=>{peerLoad=null;reject(Error('load'))};document.head.append(script)
+ })
+ return peerLoad
+}
+function roster(){
+ $('multi').textContent=online?'同房 '+(others.size+1):network?'連線中':'多人'
+ $('multi').setAttribute('aria-pressed',online)
+ $('entry').hidden=online||!!network
+ $('activeRoom').hidden=!online
+ $('exitRoom').hidden=!network
+ $('exitRoom').textContent=online?(hosting?'結束房間':'離開房間'):'取消連線'
+ $('lockRoom').hidden=!hosting
+ $('lockRoom').textContent=locked?'解除鎖定':'鎖定房間'
+ $('roomTitle').textContent=online?'房號 '+code:'多人校園'
+ $('members').textContent=online?[tag.textContent+'（我）',...Array.from(others.values(),o=>o.label.textContent)].join('、'):''
+ $('nameNote').textContent=online?'套用後，同房成員會看到新名字。':'單人時只有自己看得到，重新整理後清除。'
+}
+function openRoom(){
+ keys={};$('alias').value=tag.textContent;roster();roomBox.showModal()
+}
+function removePerson(id){
+ let o=others.get(id);if(!o)return
+ scene.remove(o.body);o.body.traverse(m=>m.material?.dispose());o.label.remove();others.delete(id);roster()
+}
+function disconnectRoom(msg=''){
+ attempt++;clearTimeout(limitTimer)
+ let old=network;network=null;online=false;hosting=false;locked=false;links.clear()
+ old?.destroy();for(let id of others.keys())removePerson(id)
+ $('netStatus').textContent=msg;$('roomNumber').value='';roster()
+ if(msg&&!roomBox.open&&!wardrobe.open&&!pop.open)openRoom()
+}
+function payload(){return [tag.textContent,saved,+x.toFixed(2),+z.toFixed(2),+hero.rotation.y.toFixed(2),clockT>0]}
+function acceptState(id,p){
+ if(id===myId||typeof id!=='string'||id.length>80||!Array.isArray(p)||p.length!==6)return
+ let [n,style,u,v,y,moving]=p
+ if(typeof n!=='string'||!n.trim()||n.length>16||!Array.isArray(style)||style.length!==6||!style.every((k,i)=>Number.isInteger(k)&&k>=0&&k<options[i].length-1)||![u,v,y].every(Number.isFinite)||Math.abs(u)>30||Math.abs(v)>36||typeof moving!=='boolean')return
+ let o=others.get(id)
+ if(!o){
+ if(others.size>=35)return
+ const body=new T.Group(),label=document.createElement('div')
+ label.className='nameTag guest';label.dir='auto';label.hidden=true;tag.before(label)
+ scene.add(body);body.position.set(u,.07,v);o={body,label};others.set(id,o)
+ }
+ if(o.style!==style.join()){dress(o.body,style);o.style=style.join()}
+ if(o.label.textContent!==n){o.label.textContent=n;roster()}
+ o.p=p
+}
+function animateGuests(dt,now){
+ for(let o of others.values()){
+ const [,,u,v,y,moving]=o.p,b=o.body
+ let k=Math.hypot(u-b.position.x,v-b.position.z)>4?1:Math.min(1,dt*12)
+ b.position.x+=(u-b.position.x)*k;b.position.z+=(v-b.position.z)*k;b.rotation.y=y
+ b.children.slice(0,4).forEach((l,i)=>l.rotation.x=moving?Math.sin(now*.011)*[.52,-.44,-.52,.44][i]:0)
+ }
+}
+function sendPacket(conn,p){
+ if(conn.open&&conn.bufferSize<3)try{conn.send(p)}catch{conn.close()}
+}
+setInterval(()=>{
+ if(!online||!links.size)return
+ let data=hosting?[[myId,payload()],...Array.from(others,([id,o])=>[id,o.p])]:payload()
+ for(const conn of links.values())sendPacket(conn,data)
+},150)
+function connectPeer(conn,seq){
+ let id=conn.peer
+ function lost(){
+ if(attempt!==seq||links.get(id)!==conn)return
+ links.delete(id);removePerson(id)
+ if(!hosting)disconnectRoom('房間已結束或連線中斷，請重新加入。')
+ }
+ conn.on('close',lost);conn.on('error',lost)
+ conn.on('open',()=>{
+ if(attempt!==seq||hosting&&(locked||links.size>=35||links.has(id))){conn.close();return}
+ links.set(id,conn)
+ if(!hosting)sendPacket(conn,payload())
+ })
+ conn.on('data',data=>{
+ if(seq!==attempt||links.get(id)!==conn)return
+ if(hosting)return acceptState(id,data)
+ if(!Array.isArray(data)||data.length>36||!data.every(a=>Array.isArray(a)&&a.length===2))return
+ let ids=new Set(data.map(a=>a[0]))
+ for(let key of others.keys())if(!ids.has(key))removePerson(key)
+ for(let [key,state] of data)acceptState(key,state)
+ if(!online&&others.has(id))readyRoom()
+ })
+}
+function readyRoom(){
+ clearTimeout(limitTimer);online=true;$('netStatus').textContent='';roster()
+ if(air)visit(4)
+ if(!hosting){x=-4+Math.random()*7;z=10+Math.random()*4;current=-1;air=false;first=false;yaw=0;hero.rotation.y=0;ui();roomBox.close()}
+}
+async function startRoom(host){
+ if(network)return
+ const nick=$('alias').value.trim(),input=$('roomNumber').value.trim()
+ if(!nick){$('netStatus').textContent='請先填寫暱稱。';return}
+ if(!host&&!/^[0-9]{8}$/.test(input)){$('netStatus').textContent='請輸入 8 位數房號。';return}
+ const seq=++attempt
+ $('netStatus').textContent='連線中，請稍候…';$('entry').hidden=true;$('exitRoom').hidden=false
+ limitTimer=setTimeout(()=>{if(seq===attempt)disconnectRoom('無法連線，請確認房號、房間是否鎖定及網路狀態。')},22000)
+ try{
+ await loadPeer();if(seq!==attempt)return
+ hosting=host;code=host?String(10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000):input
+ const target='ccps-walk-v1-'+code
+ const peer=network=host?new Peer(target):new Peer()
+ roster()
+ peer.on('error',e=>{if(seq!==attempt||online&&hosting&&e.type==='webrtc')return
+ disconnectRoom(e.type==='peer-unavailable'?'找不到房間，請確認房號與房主是否在線。':'多人連線失敗，請檢查網路後重試。')})
+ peer.on('connection',conn=>{if(seq!==attempt||!host||locked)conn.on('open',()=>conn.close());else connectPeer(conn,seq)})
+ peer.on('open',id=>{
+ if(seq!==attempt)return
+ myId=id;tag.textContent=nick
+ if(host)readyRoom()
+ else connectPeer(peer.connect(target,{reliable:true,serialization:'json'}),seq)
+ })
+ }catch{if(seq===attempt)disconnectRoom('無法啟動多人連線，請確認網路能使用 PeerJS。')}
+}
+window.addEventListener('pagehide',()=>disconnectRoom())
+
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(wardrobe.open){requestAnimationFrame(frame);return}if(!pop.open&&!roomBox.open)move(dt);camera();mini();animateGuests(dt,now);renderer.render(scene,cam);placeTag(hero,tag);for(let o of others.values())placeTag(o.body,o.label);requestAnimationFrame(frame)}
 window.onresize=resize;resize();home();requestAnimationFrame(frame)
 </script></html>
