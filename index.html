@@ -214,6 +214,11 @@ const wardrobe=$('wardrobe'),preview=$('preview'),options=[
 const palette=[0x128f86,0x316cc0,0xe55747,0x8456b8],profileKey='ccps.student.v1'
 let saved=[0,0,0,0,1,0],draft,previewRenderer
 try{let data=JSON.parse(localStorage.getItem(profileKey));if(Array.isArray(data)&&data.length===options.length&&options.every((o,i)=>Number.isInteger(data[i])&&data[i]>=0&&data[i]<o.length-1))saved=data}catch{}
+const bucketProfile=points=>new T.LatheGeometry(points.map(([r,h])=>new T.Vector2(r,h)),48)
+const bucketCrown=bucketProfile([[.472,1.82],[.467,1.91],[.412,2.112],[.401,2.132],[.374,2.143],[0,2.15]])
+const bucketBand=bucketProfile([[.477,1.853],[.471,1.917],[.467,1.928]])
+const bucketBrim=bucketProfile([[.40,1.808],[.488,1.805],[.647,1.701],[.664,1.704],[.67,1.719],[.658,1.734],[.482,1.856],[.45,1.86]])
+const bucketEdge=bucketProfile([[.663,1.703],[.672,1.719],[.657,1.739]])
 const tuft=new T.ConeGeometry(.5,1,9)
 const hoop=new T.TorusGeometry(.092,.012,8,28),smile=new T.TorusGeometry(.064,.009,6,20,1.85)
 function dress(group,[girl,hair,style,tint,extra,bag]){
@@ -252,7 +257,7 @@ function dress(group,[girl,hair,style,tint,extra,bag]){
   if(girl)rect(i*.19,1.51,-.471,.052,.016,.015,ink).rotation.z=i*.46
   if(extra>=2)part(hoop,i*.15,1.48,-.5,1,1,1,ink,group)
   if(girl&&hair===1)orb(i*.382,1.447,-.013,.208,.642,.54,brown)
-  if(hair===3&&girl){orb(i*.43,1.73,.19,.246,.28,.28,cloth);orb(i*.541,1.81,.18,.39,.408,.4,brown)}
+  if(hair===3&&girl&&cap){orb(i*.417,1.478,.185,.235,.224,.25,cloth);orb(i*.528,1.441,.205,.366,.352,.373,brown)}else if(hair===3&&girl){orb(i*.43,1.73,.19,.246,.28,.28,cloth);orb(i*.541,1.81,.18,.39,.408,.4,brown)}
  }
  if(extra>=2)rect(0,1.49,-.499,.118,.023,.022,ink)
  part(smile,0,1.395,-.469,1,1,1,0x82392f,group).rotation.z=-2.495
@@ -285,8 +290,10 @@ function dress(group,[girl,hair,style,tint,extra,bag]){
    for(let j=-1;j<=1;j++)orb(j*.151,1.97-.044*Math.abs(j),.015,.34,.32,.43,brown)
   }
  }else for(let j=-1;j<=1;j++)orb(j*.19,1.76,-.375,.29,hair===1?.242:.298,.19,brown).rotation.z=hair===1?0:-.59
- if(girl&&hair===2){orb(0,1.757,.452,.29,.282,.263,cloth);orb(0,1.488,.585,.422,.713,.373,brown).rotation.x=-.44}
- if(cap){orb(0,1.877,0,.994,.503,.985,0xffb628);part(cyl,0,1.828,-.33,.96,.061,.784,0xff9421,group);orb(0,2.123,0,.121,.093,.118,cloth)}
+ if(girl&&hair===2&&cap){orb(0,1.535,.445,.288,.247,.255,cloth);orb(0,1.296,.572,.416,.65,.355,brown).rotation.x=-.44}else if(girl&&hair===2){orb(0,1.757,.452,.29,.282,.263,cloth);orb(0,1.488,.585,.422,.713,.373,brown).rotation.x=-.44}
+ if(cap&&girl){
+  for(const [geo,color] of [[bucketCrown,0xffbf36],[bucketBand,cloth],[bucketBrim,0xffb227],[bucketEdge,0xe68a16]])part(geo,0,0,0,1,1,1,color,group)
+ }else if(cap){orb(0,1.877,0,.994,.503,.985,0xffb628);part(cyl,0,1.828,-.33,.96,.061,.784,0xff9421,group);orb(0,2.123,0,.121,.093,.118,cloth)}
 }
 dress(hero,saved)
 function redraw(){
@@ -294,6 +301,7 @@ function redraw(){
  previewRenderer.render(studio,portrait)
 }
 function updateChoices(){
+ $('choices').querySelector('button[data-row="4"][value="1"]').textContent=draft[0]?'漁夫帽':'球帽'
  const hairNames=draft[0]?options[1].slice(1):['短髮','側分','刺蝟頭','自然捲']
  $('choices').querySelectorAll('button[data-row="1"]').forEach(b=>b.textContent=hairNames[Number(b.value)])
  dress(model,draft)
