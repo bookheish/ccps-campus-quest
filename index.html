@@ -248,7 +248,7 @@ function dress(group,[girl,hair,style,tint,extra,bag]){
  }
  orb(0,1.56,.035,.885,.871,girl&&hair===1?.948:.86,brown)
  orb(0,1.474,-.14,.81,.736,.686,skin)
- orb(0,1.803,-.064,.891,.48,.845,brown)
+ if(girl&&cap)orb(0,1.76,-.03,.85,.38,.81,brown);else orb(0,1.803,-.064,.891,.48,.845,brown)
  for(let i of [-1,1]){
   orb(i*.15,1.48,-.463,.073,.107,.041,ink)
   orb(i*.143,1.505,-.485,.021,.026,.012,white)
@@ -289,7 +289,7 @@ function dress(group,[girl,hair,style,tint,extra,bag]){
    for(let j=0;j<10;j++)orb(.319*Math.sin(j*pi/5),1.857+.045*Math.cos(j*3),.313*Math.cos(j*pi/5),.343,.354,.35,j%2?brown:0x422921)
    for(let j=-1;j<=1;j++)orb(j*.151,1.97-.044*Math.abs(j),.015,.34,.32,.43,brown)
   }
- }else for(let j=-1;j<=1;j++)orb(j*.19,1.76,-.375,.29,hair===1?.242:.298,.19,brown).rotation.z=hair===1?0:-.59
+ }else for(let j=-1;j<=1;j++)orb(j*.19,girl&&cap?1.727:1.76,girl&&cap?-.35:-.375,.29,girl&&cap?.213:hair===1?.242:.298,.19,brown).rotation.z=hair===1?0:-.59
  if(girl&&hair===2&&cap){orb(0,1.535,.445,.288,.247,.255,cloth);orb(0,1.296,.572,.416,.65,.355,brown).rotation.x=-.44}else if(girl&&hair===2){orb(0,1.757,.452,.29,.282,.263,cloth);orb(0,1.488,.585,.422,.713,.373,brown).rotation.x=-.44}
  if(cap&&girl){
   for(const [geo,color] of [[bucketCrown,0xffbf36],[bucketBand,cloth],[bucketBrim,0xffb227],[bucketEdge,0xe68a16]])part(geo,0,0,0,1,1,1,color,group)
