@@ -48,20 +48,24 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 .nameTag.teacher:empty:before{margin:0}
 @media(max-width:420px){#wardrobe .roleBar button{padding:5px 10px}}
 @media(max-width:380px){#wardrobe #choices button[data-row="2"]{font-size:12px;padding-inline:1px}}
-@media(max-width:380px){#wardrobe #choices button[data-row="1"]{padding-inline:1px;font-size:12px}}</style>
+@media(max-width:380px){#wardrobe #choices button[data-row="1"]{padding-inline:1px;font-size:12px}}#wardrobe button:disabled,#roomBox input:read-only,#studentName:read-only{cursor:default;opacity:.72;filter:none}
+#wardrobe button:disabled[aria-pressed=true]{opacity:1}
+#studentName:read-only,#roomBox input:read-only{background:#edf2f1}
+#identity small{flex-basis:100%;line-height:1.45}
+</style>
 <canvas id="view" aria-label="中正國小 3D 校園"></canvas><div class="nameTag" id="studentTag" hidden dir="auto"></div>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button id="multi" onclick="openRoom()">多人</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
 <nav><select id="spot" aria-label="景點"></select><button id="air" onclick="toggleAir()">空拍</button><button id="eye" onclick="eyeView()">第一人稱</button><button id="light" onclick="lighting()">傍晚</button></nav>
 <aside><canvas id="map" width="360" height="360" aria-label="校園小地圖，點選地點切換"></canvas></aside>
 <div id="pad" hidden><div id="knob"></div></div><footer><span id="caption"></span><button id="action" onclick="toggleAir()">進入校園</button></footer>
 <dialog id="roomBox" aria-labelledby="roomTitle"><button class="closeRoom" aria-label="關閉" onclick="roomBox.close()">✕</button><h2 id="roomTitle">多人校園</h2>
-<div id="entry"><p>同房的人會看到你的名字、造型和校園位置。請使用暱稱或座號，房號只給同學。連線使用 PeerJS，房主自動使用教師造型，需保持頁面開啟。</p>
-<label>姓名或暱稱<input id="alias" maxlength="16" autocomplete="off" placeholder="例如：小松鼠"></label>
-<label>房號<input id="roomNumber" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="加入時輸入 8 位數"></label>
-<button class="main" onclick="startRoom(false)">加入房間</button><button onclick="startRoom(true)">建立房間</button></div>
+<div id="entry"><p>同房的人會看到你的名字、造型和校園位置。請使用暱稱或座號，房號只給同學。連線使用 PeerJS，教師建立房間並保持頁面開啟，學生輸入房號加入。</p>
+<label>姓名或暱稱（已鎖定）<input readonly id="alias" maxlength="16" autocomplete="off" placeholder="例如：小松鼠"></label>
+<label id="joinLabel">房號<input id="roomNumber" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="加入時輸入 8 位數"></label>
+<button id="joinBtn" class="main" onclick="startRoom(false)">加入房間</button><button id="createBtn" class="main" onclick="startRoom(true)">建立房間</button></div>
 <div id="activeRoom" hidden><p id="members"></p><button class="main" onclick="roomBox.close()">回校園</button><button id="lockRoom" onclick="locked=!locked;roster()">鎖定房間</button></div>
 <p id="netStatus" role="status"></p><button id="exitRoom" hidden onclick="disconnectRoom()">取消連線</button></dialog>
-<dialog id="wardrobe" aria-labelledby="pickTitle"><div class="roleBar"><h2 id="pickTitle">選擇造型</h2><button id="kidRole" onclick="switchOutfit(false)">學生</button><button id="staffRole" onclick="switchOutfit(true)">教師</button></div><div id="identity"><label for="studentName">姓名</label><input id="studentName" placeholder="姓名或暱稱（選填）" dir="auto" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="nameNote"><small id="nameNote">單人時只有自己看得到，重新整理後清除。</small></div><div class="fitting"><div class="mirror"><div class="nameTag" id="sampleName" dir="auto"></div><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
+<dialog id="wardrobe" aria-labelledby="pickTitle"><div class="roleBar"><h2 id="pickTitle">選擇造型</h2><button id="kidRole" onclick="switchOutfit(false)">學生</button><button id="staffRole" onclick="switchOutfit(true)">教師</button></div><div id="identity"><label for="studentName">姓名</label><input id="studentName" placeholder="姓名或暱稱（可留白）" dir="auto" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="nameNote"><small id="nameNote">單人時只有自己看得到，重新整理後清除。</small></div><div class="fitting"><div class="mirror"><div class="nameTag" id="sampleName" dir="auto"></div><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
 /*The MIT License
 
 Copyright © 2010-2025 three.js authors
@@ -408,15 +412,18 @@ function redraw(){
  if(!previewRenderer){previewRenderer=new T.WebGLRenderer({canvas:preview,antialias:true,alpha:true});previewRenderer.setSize(480,480,false)}
  previewRenderer.render(studio,portrait)
 }
+let identity=null,afterEntry=null
 function applyRole(value){
+ if(identity&&identity.staff!==value)return
  staff=value;tag.classList.toggle('teacher',staff);dress(hero,staff?staffLook:saved,staff)
 }
 function switchOutfit(value){
- if(online&&value!==hosting)return
+ if(identity&&value!==identity.staff)return
  editingStaff=value;draft=(value?staffLook:saved).slice();updateChoices()
 }
 function updateChoices(){
- $('kidRole').disabled=online&&hosting;$('staffRole').disabled=online&&!hosting
+ $('kidRole').disabled=$('staffRole').disabled=!!identity
+ $('choices').querySelectorAll('button[data-row="0"]').forEach(b=>b.disabled=!!identity)
  $('kidRole').setAttribute('aria-pressed',!editingStaff);$('staffRole').setAttribute('aria-pressed',editingStaff)
  sample.classList.toggle('teacher',editingStaff)
  const rows=$('choices').children
@@ -445,7 +452,7 @@ $('choices').innerHTML=options.map(([name,...items],i)=>'<div role="group" aria-
 $('choices').onclick=e=>{
  const b=e.target.closest('button');if(!b)return
  const i=Number(b.dataset.row),v=Number(b.value)
- if(draft[i]===v)return
+ if((identity&&i===0)||draft[i]===v)return
  if(i===0){draft[1]=v?2:0;if(draft[4]<2)draft[4]=v?0:1}
  draft[i]=v;updateChoices()
 }
@@ -458,7 +465,12 @@ function placeTag(hero,tag){
  tag.hidden=headPoint.z>1||headPoint.z< -1||headPoint.y>1||headPoint.y< -1
  if(!tag.hidden)tag.style.transform='translate('+Math.round((headPoint.x+1)*innerWidth/2)+'px,'+Math.round((1-headPoint.y)*innerHeight/2-7)+'px) translate(-50%,-100%)'
 }
-function chooseStudent(){
+function chooseStudent(next=null){
+ afterEntry=next
+ studentInput.readOnly=!!identity
+ $('pickTitle').textContent=identity?'更換造型':'確認角色'
+ $('nameNote').textContent=identity?'姓名、性別及師生身分已鎖定，仍可更換穿搭。':'進入後鎖定姓名、性別和身分。教師可開房，學生可加入。請用暱稱，留白自動取名。'
+ wardrobe.querySelector('.actions .main').textContent=identity?'套用造型':'確認並進入校園'
  studentInput.value=sample.textContent=tag.textContent
  keys={};stick=[0,0];model.rotation.y=pi-.28
  wardrobe.showModal();wardrobe.scrollTop=0;switchOutfit(staff)
@@ -468,12 +480,19 @@ let fingerX
 preview.onpointerdown=e=>{preview.setPointerCapture(e.pointerId);fingerX=e.clientX}
 preview.onpointermove=e=>{if(preview.hasPointerCapture(e.pointerId)){model.rotation.y+=(e.clientX-fingerX)*.02;fingerX=e.clientX;redraw()}}
 function wear(){
- if(online&&!studentInput.value.trim()){studentInput.value=tag.textContent;sample.textContent=tag.textContent;studentInput.focus();return}
- tag.textContent=studentInput.value.trim()
+ if(!identity){
+  const name=studentInput.value.trim()||'訪客'+String(1000+Math.floor(Math.random()*9000))
+  identity=Object.freeze({name,gender:draft[0],staff:editingStaff})
+ }
+ if(editingStaff!==identity.staff||draft[0]!==identity.gender)return
+ tag.textContent=identity.name
  if(editingStaff)staffLook=draft.slice();else saved=draft.slice()
  applyRole(editingStaff);roster()
  try{localStorage.setItem(staff?staffKey:profileKey,JSON.stringify(draft))}catch{}
- wardrobe.close();air=false;first=false;pitch=.14;dist=current===0?8.2:5.5;hero.rotation.y=-yaw;ui()
+ wardrobe.close()
+ const next=afterEntry;afterEntry=null
+ if(next){next();return}
+ air=false;first=false;pitch=.14;dist=current===0?8.2:5.5;hero.rotation.y=-yaw;ui()
 }
 const map=$('map'),mc=map.getContext('2d')
 function valid(a,b,p=.45,h=1){return a>=-22&&(a<=21||a<=25&&b>=14&&b<=18)&&b>=-28&&b<=32&&!walls.some(([l,r,u,v,H])=>h<H+.25&&a>l-p&&a<r+p&&b>u-p&&b<v+p)}
@@ -489,10 +508,11 @@ function ui(){
  $('caption').textContent=air?'校園全景 · 拖曳旋轉':current<0?'自由漫遊':places[current][2]
  $('action').textContent=air?'進入校園':'空拍全景'
 }
-function visit(i){current=i;[x,z,,yaw,pitch,dist]=places[i];hero.rotation.y=-yaw;air=false;ui()}
-function home(){visit(0);air=true;first=false;az=-.79;tilt=.79;range=1;ui()}
-function toggleAir(){air=!air;ui()}
-function eyeView(){pitch=clamp(pitch,-.1,1.35);first=air||!first;air=false;ui()}
+function visit(i){if(!identity)return chooseStudent(()=>visit(i));positionAt(i)}
+function positionAt(i){current=i;[x,z,,yaw,pitch,dist]=places[i];hero.rotation.y=-yaw;air=false;ui()}
+function home(){positionAt(0);air=true;first=false;az=-.79;tilt=.79;range=1;ui()}
+function toggleAir(){if(!identity)return chooseStudent(()=>toggleAir());air=!air;ui()}
+function eyeView(){if(!identity)return chooseStudent(()=>eyeView());pitch=clamp(pitch,-.1,1.35);first=air||!first;air=false;ui()}
 function lighting(){
  dusk=!dusk;scene.background.set(dusk?0xffbc96:0x9ddffc);scene.fog.color.copy(scene.background)
  sun.position.set(-25,dusk?14:42,dusk?-24:20);sun.color.set(dusk?0xffa25d:0xffefd6);sky.intensity=dusk?1.04:1.95;sky.color.set(dusk?0xbcb4ff:0xfff9ee)
@@ -563,9 +583,11 @@ function roster(){
  $('lockRoom').textContent=locked?'解除鎖定':'鎖定房間'
  $('roomTitle').textContent=online?'房號 '+code:'多人校園'
  $('members').textContent=online?[(hosting?'老師 · ':'')+tag.textContent+'（我）',...Array.from(others.values(),o=>(o.label.classList.contains('teacher')?'老師 · ':'')+o.label.textContent)].join('、'):''
- $('nameNote').textContent=online?'套用後，同房成員會看到新名字。':'單人時只有自己看得到，重新整理後清除。'
+ $('joinBtn').hidden=$('joinLabel').hidden=!!identity?.staff
+ $('createBtn').hidden=!identity?.staff
 }
 function openRoom(){
+ if(!identity){chooseStudent(()=>{visit(4);openRoom()});$('nameNote').textContent='教師建立房間，學生輸入房號加入。確認後姓名、性別和身分會鎖定，留白會自動取名。';return}
  keys={};$('alias').value=tag.textContent;roster();roomBox.showModal()
 }
 function removePerson(id){
@@ -579,17 +601,18 @@ function disconnectRoom(msg=''){
  $('netStatus').textContent=msg;$('roomNumber').value='';roster()
  if(msg&&!roomBox.open&&!wardrobe.open&&!pop.open)openRoom()
 }
-function payload(){return [tag.textContent,staff?staffLook:saved,+x.toFixed(2),+z.toFixed(2),+hero.rotation.y.toFixed(2),clockT>0]}
+function payload(){return [identity.name,staff?staffLook:saved,+x.toFixed(2),+z.toFixed(2),+hero.rotation.y.toFixed(2),clockT>0]}
 function acceptState(id,p,isHost=false){
  if(id===myId||typeof id!=='string'||id.length>80||!Array.isArray(p)||p.length!==6)return
  let [n,style,u,v,y,moving]=p
  if(typeof n!=='string'||!n.trim()||n.length>16||!Array.isArray(style)||style.length!==6||!style.every((k,i)=>Number.isInteger(k)&&k>=0&&k<styleCount(i,isHost,style[0]))||![u,v,y].every(Number.isFinite)||Math.abs(u)>30||Math.abs(v)>36||typeof moving!=='boolean')return
  let o=others.get(id)
+ if(o?.p&&(o.p[0]!==n||o.p[1][0]!==style[0]||o.isHost!==isHost))return
  if(!o){
  if(others.size>=35)return
  const body=new T.Group(),label=document.createElement('div')
  label.className=isHost?'nameTag guest teacher':'nameTag guest';label.dir='auto';label.hidden=true;tag.before(label)
- scene.add(body);body.position.set(u,.07,v);o={body,label};others.set(id,o)
+ scene.add(body);body.position.set(u,.07,v);o={body,label,isHost};others.set(id,o)
  }
  if(o.style!==style.join()){dress(o.body,style,isHost);o.style=style.join()}
  if(o.label.textContent!==n){o.label.textContent=n;roster()}
@@ -640,8 +663,8 @@ function readyRoom(){
  if(!hosting){x=-4+Math.random()*7;z=10+Math.random()*4;current=-1;air=false;first=false;yaw=0;hero.rotation.y=0;ui();roomBox.close()}
 }
 async function startRoom(host){
- if(network)return
- const nick=$('alias').value.trim(),input=$('roomNumber').value.trim()
+ if(network||!identity||identity.staff!==host)return
+ const nick=identity.name,input=$('roomNumber').value.trim()
  if(!nick){$('netStatus').textContent='請先填寫暱稱。';return}
  if(!host&&!/^[0-9]{8}$/.test(input)){$('netStatus').textContent='請輸入 8 位數房號。';return}
  const seq=++attempt
@@ -658,7 +681,7 @@ async function startRoom(host){
  peer.on('connection',conn=>{if(seq!==attempt||!host||locked)conn.on('open',()=>conn.close());else connectPeer(conn,seq)})
  peer.on('open',id=>{
  if(seq!==attempt)return
- myId=id;tag.textContent=nick
+ myId=id
  if(host)readyRoom()
  else connectPeer(peer.connect(target,{reliable:true,serialization:'json'}),seq)
  })
