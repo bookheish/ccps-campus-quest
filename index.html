@@ -11,7 +11,7 @@ details,.ticket{background:#e2efe6;border-radius:16px;padding:12px 16px;line-hei
 @media(max-width:520px){header{flex-wrap:wrap;right:3%}.brand{width:100%;display:flex;justify-content:space-between}.grow{display:none}header button{flex:auto}aside{top:105px}}
 @media(max-height:500px){header{max-width:calc(94vw - 125px);flex-wrap:wrap}.brand{display:none}#pad{width:82px;height:82px}#knob{margin:18px}}
 </style>
-<canvas id="view"></canvas><header><div class="brand">中正探險隊 3D<small>梧棲中正國小 ・ V3.0</small></div><span class="grow"></span><button class="dark" onclick="tunnelHome()">時光隧道</button><button class="gold" onclick="journal()" id="book"></button><button onclick="help()">玩法</button></header>
+<canvas id="view"></canvas><header><div class="brand">中正探險隊 3D<small>梧棲中正國小 ・ V3.1</small></div><span class="grow"></span><button class="dark" onclick="tunnelHome()">時光隧道</button><button class="gold" onclick="journal()" id="book"></button><button onclick="help()">玩法</button></header>
 <aside><canvas id="map" width="360" height="360"></canvas></aside><div id="pad"><div id="knob"></div></div><footer><button onclick="zoom()" id="zoom">俯瞰</button><div class="tip" id="tip"></div><button onclick="look()" class="dark">調查</button></footer><button id="back" onclick="go(5)">回校門</button>
 <dialog id="original"><button onclick="$('original').close()">返回校園</button><a href="https://docs.google.com/forms/d/e/1FAIpQLSfI1L76VhX_YZpBxPj-6D6VfNw2DuT4T8D6R4qQx2rSvwRrcg/viewform?usp=header" target="_blank" rel="noopener">無法顯示？另開表單 ↗</a><iframe title="時光隧道實境解謎" id="sheet"></iframe></dialog><dialog id="pop"><button class="close" onclick="pop.close()">✕</button><small>中正探險隊　／　校園任務</small><section id="panel"></section></dialog>
 <script>
@@ -53,7 +53,7 @@ const {Matrix3:e,Vector2:t,Color:n,mergeUniforms:r,Vector3:i,CubeUVReflectionMap
 </script><script>
 const $=id=>document.getElementById(id),c=$('view'),pop=$('pop'),tau=Math.PI*2;
 const stops=[
-[15,-10,'東側校舍','遊戲中的東側校舍上下兩層，共有幾扇藍色大窗？',['4 扇','6 扇','8 扇'],1,'只算藍色大窗，窗框裡的小格子不算。','每層 3 扇，兩層就是 3 × 2 ＝ 6 扇。',6],
+[15,-10,'活動中心','遊戲中的活動中心上下兩層，共有幾扇藍色大窗？',['4 扇','6 扇','8 扇'],1,'只算藍色大窗，窗框裡的小格子不算。','每層 3 扇，兩層就是 3 × 2 ＝ 6 扇。',6],
 [-6,8,'中庭時鐘','遊戲中的時鐘現在指著幾點？再過兩小時是幾點？',['5 點','6 點','7 點'],0,'長針指著 12，找找短針的方向。','短針指著 3，長針指著 12。3 點再過兩小時就是 5 點。',5],
 [0,-8,'北操場','藍色跑道內，每座球場分成四隊比賽，總共有幾隊？',['6 支','10 支','8 支'],2,'先數跑道內有幾座綠色球場，再乘以 4。','2 座球場各有四隊，共有 8 隊。',8],
 [0,20,'中庭南側','南側校舍屋頂的深藍色太陽能板分成幾大區？',['1 區','2 區','3 區'],1,'看屋頂中央的空隙，別把細小的格子也算進去。','屋頂左右各一大片，共 2 區。',2],
@@ -67,10 +67,10 @@ const missions=[
 [5,'學校淹水啦！','以前學校地勢低窪，一下大雨，教室四周就變成沼澤。重建工程從民國 68 年 8 月開始，快找找《重建感言》！','重建工程在民國幾年完工？','70','年代推理｜從 68 年往後數，隔年是 69 年，再隔一年才是完工那年。'],
 [1,'民族救星？！','「我和學校同名，在這裡守護大家六十多年了。」當年的家長會長請他來到中正國小。','誰派民族救星來中正國小？','李義修','姓名拼圖｜把「修、李、義」排成姓名。姓氏是木子李，名字的第一個字是正義的義。'],
 [3,'校園地圖','他遞給你一張缺了一角的地圖。這座建築讓全校師生能在室內集會、表演，也留下了校史紀錄。','地圖上遺失的是什麼地方？','活動中心','地圖殘片｜活 □ 中 □　從「心、場、動、室」挑兩字補上。'],
-[4,'活動中心','創校五十年時，學校為了改善室外教學的不便，興建了活動中心。試著還原八個字。','從右欄往左欄，每欄從上讀到下。','梧棲中正學有專精','碑文拼圖｜右邊是學校的地名與校名，左邊形容學習有專長。<div class="stone">學　梧<br>有　棲<br>專　中<br>精　正</div>'],
+[0,'活動中心','創校五十年時，學校為了改善室外教學的不便，興建了活動中心。試著還原八個字。','從右欄往左欄，每欄從上讀到下。','梧棲中正學有專精','碑文拼圖｜右邊是學校的地名與校名，左邊形容學習有專長。<div class="stone">學　梧<br>有　棲<br>專　中<br>精　正</div>'],
 [1,'不可以說謊','章魚總是騙大家有鯊魚來了。直到真的遇到鯊魚，牠大聲呼救，卻再也沒有人相信牠。','故事提醒我們要重視哪一種品德？','誠信|誠實守信|誠實|當誠信的小孩','讀讀兩句話的第一個字。<br>誠懇地說出事實。<br>信守自己做過的承諾。'],
-[0,'樓要倒啦！','有棟老校舍因鋼筋鏽蝕、耐震不足而拆除重建。民國 110 年 8 月 6 日開工，112 年 9 月 28 日完工。','這棟樓叫什麼名字？','信義樓','樓名密碼｜取「信守承諾」和「義不容辭」的第一個字，最後加上「樓」。'],
-[0,'沒錯！就是信義樓','設計師把天空和海邊的風景藏進了建築裡。你看見白雲了嗎？','除了雲朵，另一個設計靈感是什麼？','海浪|海浪為發想|波浪','聽聲辨景｜一波又一波，拍打著海岸，退去時留下白色泡沫。'],
+[1,'樓要倒啦！','有棟老校舍因鋼筋鏽蝕、耐震不足而拆除重建。民國 110 年 8 月 6 日開工，112 年 9 月 28 日完工。','這棟樓叫什麼名字？','信義樓','樓名密碼｜取「信守承諾」和「義不容辭」的第一個字，最後加上「樓」。'],
+[1,'沒錯！就是信義樓','設計師把天空和海邊的風景藏進了建築裡。你看見白雲了嗎？','除了雲朵，另一個設計靈感是什麼？','海浪|海浪為發想|波浪','聽聲辨景｜一波又一波，拍打著海岸，退去時留下白色泡沫。'],
 [2,'大隊接力！','小企鵝拚命往前跑，隊友在前方伸出手。每一棒都順利交接，牠們終於拿下第一名！','小企鵝想告訴大家什麼？','合作|團隊合作|互相合作|團結合作|分工合作','隊伍口號｜團結 □ □，一起完成一個人做不到的事。'],
 [6,'神秘的小精靈','有人看書、有人聊天，也有人提著小燈迎接大家。把四個角落的小精靈都算進去。','校園裡共有幾隻小精靈？','11','精靈點名｜每顆星代表一隻。<br>閱讀區　★★★<br>聊天區　★★★★<br>提燈區　★★<br>大門口　★★'],
 [3,'和平路','最後一站來到和平路三段。新家就在這條路上，隔壁是信義路。別跑太快，小心糾察隊！','哪一班住在和平路三段旁邊？請填三位數字。','502','門牌解碼｜五年乙班。年級放百位，甲班是 01，乙班是 02。']
@@ -138,7 +138,7 @@ box(v,1.66+k*3,u,face?2.03:.17,1.48,face?.17:2.03,0x81cde4)
 box(v,1.65+k*3,u,face?.085:.21,1.5,face?.21:.085,0xf6eee1)}
 box(a,k*3+2.82,b,w+.72,.17,d+.72,0xfff7e0)}
 }
-block(15,-18,10,6,2,1,3,0xe86542);label('東 側 校 舍',15,6.55,-14.55,5)
+block(15,-18,10,6,2,1,3,0xe86542);label('活 動 中 心',15,6.55,-14.55,5)
 block(-9,1,12,5,3,1,4);block(9,1,12,5,3,1,4)
 block(-14,15,4,22,3,0,7);block(14,8,4,8,3,0,2);block(14,23,4,6,3,0,2)
 block(0,29,28,5,2,-1,9);label('梧棲中正國小',7,7.35,3.88,6)
