@@ -52,18 +52,21 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 #wardrobe button:disabled[aria-pressed=true]{opacity:1}
 #studentName:read-only,#roomBox input:read-only{background:#edf2f1}
 #identity small{flex-basis:100%;line-height:1.45}
+#rally{position:fixed;right:18px;bottom:25px;background:#ffda79;color:#243943}
+#notice{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#133945ed;color:white;padding:11px 17px;border-radius:18px;pointer-events:none;text-align:center;width:max-content;max-width:92vw;z-index:4}
+@media(max-width:650px){#rally{right:12px;bottom:100px}#notice{bottom:177px;font-size:13px}}
 </style>
 <canvas id="view" aria-label="中正國小 3D 校園"></canvas><div class="nameTag" id="studentTag" hidden dir="auto"></div>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button id="multi" onclick="openRoom()">多人</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
 <nav><select id="spot" aria-label="景點"></select><button id="air" onclick="toggleAir()">空拍</button><button id="eye" onclick="eyeView()">第一人稱</button><button id="light" onclick="lighting()">傍晚</button></nav>
 <aside><canvas id="map" width="360" height="360" aria-label="校園小地圖，點選地點切換"></canvas></aside>
 <div id="pad" hidden><div id="knob"></div></div><footer><span id="caption"></span><button id="action" onclick="toggleAir()">進入校園</button></footer>
-<dialog id="roomBox" aria-labelledby="roomTitle"><button class="closeRoom" aria-label="關閉" onclick="roomBox.close()">✕</button><h2 id="roomTitle">多人校園</h2>
+<button hidden id="rally" onclick="rally()">一鍵集合</button><div hidden role="status" id="notice"></div><dialog id="roomBox" aria-labelledby="roomTitle"><button class="closeRoom" aria-label="關閉" onclick="roomBox.close()">✕</button><h2 id="roomTitle">多人校園</h2>
 <div id="entry"><p>同房的人會看到你的名字、造型和校園位置。請使用暱稱或座號，房號只給同學。連線使用 PeerJS，教師建立房間並保持頁面開啟，學生輸入房號加入。</p>
 <label>姓名或暱稱（已鎖定）<input readonly id="alias" maxlength="16" autocomplete="off" placeholder="例如：小松鼠"></label>
 <label id="joinLabel">房號<input id="roomNumber" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="加入時輸入 8 位數"></label>
 <button id="joinBtn" class="main" onclick="startRoom(false)">加入房間</button><button id="createBtn" class="main" onclick="startRoom(true)">建立房間</button></div>
-<div id="activeRoom" hidden><p id="members"></p><button class="main" onclick="roomBox.close()">回校園</button><button id="lockRoom" onclick="locked=!locked;roster()">鎖定房間</button></div>
+<div id="activeRoom" hidden><p id="members"></p><button class="main" onclick="roomBox.close()">回校園</button><button id="rallyMenu" hidden onclick="rally()">一鍵集合到我身邊</button><button id="lockRoom" onclick="locked=!locked;roster()">鎖定房間</button></div>
 <p id="netStatus" role="status"></p><button id="exitRoom" hidden onclick="disconnectRoom()">取消連線</button></dialog>
 <dialog id="wardrobe" aria-labelledby="pickTitle"><div class="roleBar"><h2 id="pickTitle">選擇造型</h2><button id="kidRole" onclick="switchOutfit(false)">學生</button><button id="staffRole" onclick="switchOutfit(true)">教師</button></div><div id="identity"><label for="studentName">姓名</label><input id="studentName" placeholder="姓名或暱稱（可留白）" dir="auto" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="nameNote"><small id="nameNote">單人時只有自己看得到，重新整理後清除。</small></div><div class="fitting"><div class="mirror"><div class="nameTag" id="sampleName" dir="auto"></div><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
 /*The MIT License
@@ -579,6 +582,7 @@ function roster(){
  $('activeRoom').hidden=!online
  $('exitRoom').hidden=!network
  $('exitRoom').textContent=online?(hosting?'結束房間':'離開房間'):'取消連線'
+ $('rally').hidden=$('rallyMenu').hidden=!(online&&hosting)
  $('lockRoom').hidden=!hosting
  $('lockRoom').textContent=locked?'解除鎖定':'鎖定房間'
  $('roomTitle').textContent=online?'房號 '+code:'多人校園'
@@ -595,6 +599,7 @@ function removePerson(id){
  scene.remove(o.body);o.body.traverse(m=>m.material?.dispose());o.label.remove();others.delete(id);roster()
 }
 function disconnectRoom(msg=''){
+ assembly=null;clearTimeout(noticeTimer);$('notice').hidden=true
  attempt++;clearTimeout(limitTimer)
  let old=network;network=null;online=false;hosting=false;locked=false;links.clear()
  old?.destroy();for(let id of others.keys())removePerson(id)
@@ -626,6 +631,70 @@ function animateGuests(dt,now){
  b.children.slice(0,4).forEach((l,i)=>l.rotation.x=moving?Math.sin(now*.011)*[.52,-.44,-.52,.44][i]:0)
  }
 }
+let assembly=null,noticeTimer,round=0
+function notifyClass(text){
+ const box=$('notice');box.textContent=text;box.hidden=false
+ clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>box.hidden=true,4500)
+}
+function planClass(n){
+ const cols=Math.min(7,Math.ceil(Math.sqrt(n*1.45)))
+ for(let [tx,tz,heading,area] of [[x,z,yaw,''],[0,7,pi,'中庭'],[0,-13,0,'操場']]){
+  for(const offset of [0,pi/2,-pi/2,pi,pi/4,-pi/4,3*pi/4,-3*pi/4]){
+   const angle=heading+offset,dx=Math.sin(angle),dz=-Math.cos(angle),slots=[]
+   for(let row=0;row<7&&slots.length<n;row++){
+    const count=Math.min(cols,n-slots.length),depth=3.6+row*1.85
+    for(let col=0;col<count;col++){
+     const side=(col-(count-1)/2)*1.85
+     const u=tx+dx*depth-dz*side,v=tz+dz*depth+dx*side
+     if(!valid(u,v,.78)||u>21)continue
+     let clear=true
+     for(let t=.04;t<1;t+=.04)if(!valid(tx+(u-tx)*t,tz+(v-tz)*t,.32)){clear=false;break}
+     if(clear)slots.push([u,v,Math.atan2(tx-u,v-tz)])
+    }
+   }
+   if(slots.length===n)return {tx,tz,angle,area,slots}
+  }
+ }
+}
+function standAt(u,v,a,leader){
+ x=u;z=v;yaw=a;hero.rotation.y=-a;keys={};stick=[0,0];$('knob').style.transform='none'
+ clockT=0;limbs.forEach(l=>l.rotation.x=0);air=false;first=false;pitch=leader?.53:.28;dist=leader?7:4.4
+ current=places.findIndex(([a,b])=>Math.hypot(x-a,z-b)<3);ui()
+}
+function rally(){
+ if(!online||!hosting)return
+ roomBox.close()
+ const ids=[...others.keys()].filter(id=>links.get(id)?.open)
+ if(!ids.length)return notifyClass('目前沒有在線學生')
+ const plan=planClass(ids.length)
+ if(!plan)return notifyClass('空間不足，請移到空地再集合')
+ standAt(plan.tx,plan.tz,plan.angle,true)
+ const task=assembly={round:++round,waiting:new Set(ids),total:ids.length,where:plan.area?'已移至'+plan.area+' · ':''}
+ notifyClass(task.where+'正在集合 '+ids.length+' 位學生')
+ ids.forEach((id,i)=>{
+  try{links.get(id).send({kind:'rally',round,position:plan.slots[i]})}catch{}
+ })
+ setTimeout(()=>{
+  if(assembly!==task)return
+  notifyClass(task.where+'已集合 '+(task.total-task.waiting.size)+' / '+task.total+' 人，未回應者請重新連線')
+  assembly=null
+ },6000)
+}
+function onClassMessage(conn,data){
+ if(!online||!Number.isSafeInteger(data.round))return
+ if(hosting){
+  if(data.kind!=='arrived'||assembly?.round!==data.round||!assembly.waiting.delete(conn.peer))return
+  if(!assembly.waiting.size){notifyClass(assembly.where+'集合完成 · '+assembly.total+' 位學生已到位');assembly=null}
+  return
+ }
+ if(data.kind!=='rally'||!others.get(conn.peer)?.isHost||!Array.isArray(data.position)||data.position.length!==3||!data.position.every(Number.isFinite))return
+ const [u,v,a]=data.position
+ if(!valid(u,v)||Math.abs(a)>pi)return
+ for(const dlg of [roomBox,pop,wardrobe])if(dlg.open)dlg.close()
+ standAt(u,v,a,false)
+ notifyClass('老師集合 · 已到達指定位置')
+ conn.send(payload());conn.send({kind:'arrived',round:data.round})
+}
 function sendPacket(conn,p){
  if(conn.open&&conn.bufferSize<3)try{conn.send(p)}catch{conn.close()}
 }
@@ -649,6 +718,7 @@ function connectPeer(conn,seq){
  })
  conn.on('data',data=>{
  if(seq!==attempt||links.get(id)!==conn)return
+ if(data&&typeof data==='object'&&!Array.isArray(data))return onClassMessage(conn,data)
  if(hosting)return acceptState(id,data)
  if(!Array.isArray(data)||data.length>36||!data.every(a=>Array.isArray(a)&&a.length===2))return
  let ids=new Set(data.map(a=>a[0]))
