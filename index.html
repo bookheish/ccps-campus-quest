@@ -254,7 +254,7 @@ const bucketEdge=bucketProfile([[.663,1.703],[.672,1.719],[.657,1.739]])
 const tuft=new T.ConeGeometry(.5,1,9)
 const hoop=new T.TorusGeometry(.092,.012,8,28),smile=new T.TorusGeometry(.064,.009,6,20,1.85)
 const staffStyles=['穿搭','西裝','Polo 衫','運動外套','牛仔外套']
-const styleCount=(i,isTeacher,gender)=>isTeacher&&gender===0&&i===1?5:((isTeacher&&i===2)?staffStyles:options[i]).length-1
+const styleCount=(i,isTeacher,gender)=>isTeacher&&i===1?5:((isTeacher&&i===2)?staffStyles:options[i]).length-1
 const staffKey='ccps.staff.v1'
 let staffLook=[0,1,0,1,2,3],staff=false,editingStaff=false
 try{const d=JSON.parse(localStorage.getItem(staffKey));if(Array.isArray(d)&&d.length===6&&options.every((row,i)=>Number.isInteger(d[i])&&d[i]>=0&&d[i]<styleCount(i,true,d[0])))staffLook=d}catch{}
@@ -334,6 +334,21 @@ function dress(group,[girl,hair,style,tint,extra,bag],teacher=false){
  }
  orb(0,1.56,.035,.885,.871,girl&&hair===1?.948:.86,brown)
  orb(0,1.474,-.14,.81,.736,.686,skin)
+ if(teacher&&girl&&hair===4){
+  // Overlapping locks curve over the shoulders and taper above the satchel.
+  for(let j=-3;j<=3;j++){
+   const t=j/3, edge=Math.abs(t)
+   const lock=orb(.336*t,1.327+.035*edge,.32-.133*t*t,.291,1.085-.095*edge,.359,Math.abs(j)===2?0x402a2c:brown)
+   lock.rotation.x=-.178
+   lock.rotation.z=.09*t
+  }
+  for(const side of [-1,1]){
+   orb(side*.396,1.375,-.046,.195,.79,.414,brown).rotation.z=side*.088
+   const front=orb(side*.351,1.254,-.207,.162,.68,.193,0x412b2b)
+   front.rotation.z=-side*.15
+   front.rotation.x=.252
+  }
+ }
  const centerPart=teacher&&!girl&&hair===4
  if(centerPart){
   for(const side of [-1,1]){
@@ -416,7 +431,7 @@ function updateChoices(){
  }
  $('choices').querySelector('button[data-row="4"][value="1"]').textContent=draft[0]?'漁夫帽':'球帽'
  const hairNames=draft[0]?options[1].slice(1):['短髮','側分','刺蝟頭','自然捲']
- if(editingStaff&&draft[0]===0)hairNames.push('中分頭')
+ if(editingStaff)hairNames.push(draft[0]?'長髮':'中分頭')
  const hairRow=rows[1]
  if(hairNames.length===5&&hairRow.children.length===5){
   const middle=document.createElement('button');middle.dataset.row='1';middle.value='4';hairRow.appendChild(middle)
