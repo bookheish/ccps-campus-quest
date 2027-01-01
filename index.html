@@ -23,13 +23,22 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 @media(max-width:615px){#wardrobe{padding:12px}.fitting{grid-template-columns:1fr;gap:10px}.mirror{position:relative}#preview{width:min(195px,28dvh)}#wardrobe .mirror button{position:absolute;right:5px;bottom:5px;padding:4px 8px}#choices{gap:5px}#choices div{gap:3px}#choices b{width:31px;font-size:13px}#wardrobe button{font-size:13px;padding:6px 2px}#wardrobe h2{margin-bottom:8px}#wardrobe .actions{margin-top:9px}}
 @media(max-width:355px){.brand svg,#choices i{display:none}header button{padding:7px}nav>*{padding:7px}}
 @media(max-height:480px) and (min-width:550px){.fitting{grid-template-columns:31% 1fr}#wardrobe{padding:10px}#wardrobe h2{display:none}#choices{gap:3px}#wardrobe button{min-height:33px}#wardrobe .actions{margin-top:5px}#preview{width:155px}}
+#identity{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+#identity input{font:500 16px system-ui;color:#183846;background:white;min-width:120px;flex:1;width:165px;padding:9px 12px;border:1px solid #a2bdb7;border-radius:10px;user-select:text}
+#identity input:focus{outline:2px solid #116860}
+#identity small{color:#46645f;font-weight:500}
+.nameTag{border-radius:18px;padding:4px 12px;background:#103d42ef;color:white;font:bold 15px/1.35 system-ui;max-width:min(220px,68vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:0 2px 7px #152f3a30;pointer-events:none}
+.nameTag:empty{display:none}
+#studentTag{position:fixed;left:0;top:0;will-change:transform}
+#sampleName{max-width:90%;flex:none;margin-top:5px}
+@media(max-width:615px){#identity{gap:6px;margin-bottom:8px}#identity small{width:100%;font-size:12px}#preview{width:min(180px,24dvh)}}
 </style>
-<canvas id="view" aria-label="中正國小 3D 校園"></canvas>
+<canvas id="view" aria-label="中正國小 3D 校園"></canvas><div class="nameTag" id="studentTag" hidden dir="auto"></div>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
 <nav><select id="spot" aria-label="景點"></select><button id="air" onclick="toggleAir()">空拍</button><button id="eye" onclick="eyeView()">第一人稱</button><button id="light" onclick="lighting()">傍晚</button></nav>
 <aside><canvas id="map" width="360" height="360" aria-label="校園小地圖，點選地點切換"></canvas></aside>
 <div id="pad" hidden><div id="knob"></div></div><footer><span id="caption"></span><button id="action" onclick="toggleAir()">進入校園</button></footer>
-<dialog id="wardrobe" aria-labelledby="pickTitle"><h2 id="pickTitle">選擇學生造型</h2><div class="fitting"><div class="mirror"><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
+<dialog id="wardrobe" aria-labelledby="pickTitle"><h2 id="pickTitle">選擇學生造型</h2><div id="identity"><label for="studentName">姓名</label><input id="studentName" placeholder="姓名或暱稱（選填）" dir="auto" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="nameNote"><small id="nameNote">只有自己看得到，重新整理後清除。</small></div><div class="fitting"><div class="mirror"><div class="nameTag" id="sampleName" dir="auto"></div><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
 /*The MIT License
 
 Copyright © 2010-2025 three.js authors
@@ -316,7 +325,17 @@ $('choices').onclick=e=>{
  if(i===0){draft[1]=v?2:0;if(draft[4]<2)draft[4]=v?0:1}
  draft[i]=v;updateChoices()
 }
+const studentInput=$('studentName'),tag=$('studentTag'),sample=$('sampleName'),headPoint=new T.Vector3()
+studentInput.oninput=()=>{sample.textContent=studentInput.value.trim()}
+wardrobe.addEventListener('close',()=>{studentInput.value='';sample.textContent=''})
+function placeTag(){
+ if(!tag.textContent||!hero.visible){tag.hidden=true;return}
+ headPoint.copy(hero.position);headPoint.y+=2.2;headPoint.project(cam)
+ tag.hidden=headPoint.z>1||headPoint.z< -1||headPoint.y>1||headPoint.y< -1
+ if(!tag.hidden)tag.style.transform='translate('+Math.round((headPoint.x+1)*innerWidth/2)+'px,'+Math.round((1-headPoint.y)*innerHeight/2-7)+'px) translate(-50%,-100%)'
+}
 function chooseStudent(){
+ studentInput.value=sample.textContent=tag.textContent
  draft=saved.slice();keys={};stick=[0,0];model.rotation.y=pi-.28
  wardrobe.showModal();wardrobe.scrollTop=0;updateChoices()
 }
@@ -325,6 +344,7 @@ let fingerX
 preview.onpointerdown=e=>{preview.setPointerCapture(e.pointerId);fingerX=e.clientX}
 preview.onpointermove=e=>{if(preview.hasPointerCapture(e.pointerId)){model.rotation.y+=(e.clientX-fingerX)*.02;fingerX=e.clientX;redraw()}}
 function wear(){
+ tag.textContent=studentInput.value.trim()
  saved=draft.slice();dress(hero,saved)
  try{localStorage.setItem(profileKey,JSON.stringify(saved))}catch{}
  wardrobe.close();air=false;first=false;pitch=.14;dist=current===0?8.2:5.5;hero.rotation.y=-yaw;ui()
@@ -395,6 +415,6 @@ window.onkeydown=e=>{if(pop.open||wardrobe.open||e.target===spot)return;keys[e.k
 spot.onchange=(()=>{let fn=spot.onchange;return ()=>{fn();spot.blur()}})()
 window.onkeyup=e=>delete keys[e.key.toLowerCase()];window.onblur=()=>{keys={};stick=[0,0]}
 function resize(){cam.aspect=innerWidth/innerHeight;cam.far=Math.max(280,170/cam.aspect);cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight)}
-function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(wardrobe.open){requestAnimationFrame(frame);return}if(!pop.open)move(dt);camera();mini();renderer.render(scene,cam);requestAnimationFrame(frame)}
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(wardrobe.open){requestAnimationFrame(frame);return}if(!pop.open)move(dt);camera();mini();renderer.render(scene,cam);placeTag();requestAnimationFrame(frame)}
 window.onresize=resize;resize();home();requestAnimationFrame(frame)
 </script></html>
