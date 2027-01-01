@@ -5,13 +5,31 @@ header,nav,footer{position:fixed;display:flex;align-items:center;gap:7px}header{
 footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;color:white;padding:6px;border-radius:18px;box-shadow:0 6px 24px #15334833;white-space:nowrap}footer span{padding:0 13px;letter-spacing:1px}footer button{background:#ffdc96;color:#15384b}#pad{position:fixed;left:24px;bottom:28px;width:106px;height:106px;touch-action:none;border-radius:50%;border:2px solid #fffc;background:#15384855}#knob{margin:29px;width:44px;height:44px;background:white;border-radius:50%}[hidden]{display:none!important}dialog{width:min(390px,92vw);padding:24px}dialog::backdrop{background:#16344466}h2{margin:0}p{line-height:1.7;font-weight:500}dialog button{width:100%}
 @media(max-width:720px){header,nav{left:10px;gap:4px}header{top:10px}.brand{font-size:15px;padding:9px}.brand small{display:none}nav{top:63px}button,select{font-size:14px;padding:9px}aside{right:10px;top:118px}#map{width:104px}footer{bottom:14px;font-size:13px}#pad{bottom:94px;left:14px}}
 @media(max-height:480px){aside{top:10px}#map{width:90px}#pad{bottom:10px;transform:scale(.82);transform-origin:left bottom}footer{bottom:9px}.brand small{display:none}}
+#wardrobe{width:min(720px,96vw);max-width:96vw;max-height:94dvh;padding:20px;background:#f8fbf9}
+#wardrobe button{font-size:14px;padding:8px 4px;min-height:40px;box-shadow:none;border:1px solid #d5e2e1;border-radius:10px;white-space:nowrap}
+#wardrobe h2{font-size:20px;margin-bottom:14px}
+.fitting{display:grid;grid-template-columns:34% 1fr;gap:16px}
+.mirror{display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:18px;background:radial-gradient(#fff,#def1ea);overflow:hidden}
+#preview{width:100%;aspect-ratio:1;cursor:grab}
+#wardrobe .mirror button{width:auto;padding:5px 15px;border-radius:24px}
+#choices{display:grid;gap:9px}
+#choices div{display:flex;align-items:center;gap:5px}
+#choices b{font-size:14px;flex:none;width:36px}
+#choices button{flex:1}
+#choices i{display:inline-block;border-radius:50%;width:10px;height:10px;margin-right:4px;border:1px solid #fff9}
+#wardrobe .actions{display:flex;gap:10px;margin-top:16px}
+#wardrobe .actions button{min-height:45px;font-size:16px}
+#wardrobe .actions button:first-child{width:35%}
+@media(max-width:615px){#wardrobe{padding:12px}.fitting{grid-template-columns:1fr;gap:10px}.mirror{position:relative}#preview{width:min(195px,28dvh)}#wardrobe .mirror button{position:absolute;right:5px;bottom:5px;padding:4px 8px}#choices{gap:5px}#choices div{gap:3px}#choices b{width:31px;font-size:13px}#wardrobe button{font-size:13px;padding:6px 2px}#wardrobe h2{margin-bottom:8px}#wardrobe .actions{margin-top:9px}}
+@media(max-width:355px){.brand svg,#choices i{display:none}header button{padding:7px}nav>*{padding:7px}}
+@media(max-height:480px) and (min-width:550px){.fitting{grid-template-columns:31% 1fr}#wardrobe{padding:10px}#wardrobe h2{display:none}#choices{gap:3px}#wardrobe button{min-height:33px}#wardrobe .actions{margin-top:5px}#preview{width:155px}}
 </style>
 <canvas id="view" aria-label="中正國小 3D 校園"></canvas>
-<header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
+<header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
 <nav><select id="spot" aria-label="景點"></select><button id="air" onclick="toggleAir()">空拍</button><button id="eye" onclick="eyeView()">第一人稱</button><button id="light" onclick="lighting()">傍晚</button></nav>
 <aside><canvas id="map" width="360" height="360" aria-label="校園小地圖，點選地點切換"></canvas></aside>
 <div id="pad" hidden><div id="knob"></div></div><footer><span id="caption"></span><button id="action" onclick="toggleAir()">進入校園</button></footer>
-<dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
+<dialog id="wardrobe" aria-labelledby="pickTitle"><h2 id="pickTitle">選擇學生造型</h2><div class="fitting"><div class="mirror"><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
 /*The MIT License
 
 Copyright © 2010-2025 three.js authors
@@ -186,13 +204,92 @@ for(let i=-23;i<=21;i+=4){tree(i,-30,1.2+.2*Math.cos(i));tree(i,34,1.25);tree(-2
 for(let a of [-10,10])for(let b of [6,12,21,24]){tree(a,b,1);box(a,.31,b,2,.54,1.8,0xd47b54);box(a,.66,b,1.94,.42,1.72,0x75bb43);walls.push([a-1,a+1,b-.9,b+.9,1])}
 for(let i=0;i<33;i++){let a=i*2.4;part(leaf,76*Math.sin(a),-4,76*Math.cos(a),35,19+9*Math.cos(i),29,0x68aa8b)}
 for(let {geo,col,matrices} of groups.values()){let m=new T.InstancedMesh(geo,new T.MeshStandardMaterial({color:col}),matrices.length);matrices.forEach((v,i)=>m.setMatrixAt(i,v));m.castShadow=m.receiveShadow=true;scene.add(m)}
-const hero=new T.Group();scene.add(hero)
-const limbs=[]
-for(let i of [-1,1]){for(let arm of [false,true]){let l=new T.Group();hero.add(l);limbs.push(l);l.position.set(i*(arm?.345:.155),arm?1.05:.62,0);part(cyl,0,-.22,0,.21,.45,.21,arm?0x2699b8:0x234569,l);part(ball,0,-.45,arm?0:-.055,.24,.23,arm?.23:.38,arm?0xffc38a:0x212f48,l)}}
-box(0,.91,0,.57,.65,.38,0x1294b4,hero);box(0,.92,.26,.52,.57,.25,0xee6a33,hero);box(0,.85,.4,.36,.22,.07,0xffb92e,hero)
-part(ball,0,1.48,0,.79,.8,.75,0x412d2c,hero);part(ball,0,1.46,-.14,.73,.65,.65,0xffcc95,hero)
-for(let i of [-1,1])part(ball,i*.135,1.5,-.44,.06,.1,.045,0x283748,hero)
-part(ball,0,1.76,0,.88,.57,.87,0xffb923,hero);part(cyl,0,1.73,-.25,.9,.075,.89,0xff9421,hero);part(ball,0,2.05,0,.13,.1,.13,0xfffbe5,hero)
+const hero=new T.Group(),limbs=[],model=new T.Group(),studio=new T.Scene(),portrait=new T.PerspectiveCamera(34,1,.1,25)
+scene.add(hero);studio.add(model,new T.HemisphereLight(0xfffaf5,0xf2e4d8,2))
+const lamp=new T.DirectionalLight(0xfff7e8,2.3);lamp.position.set(3,5,4);studio.add(lamp)
+portrait.position.set(0,1.36,4.1);portrait.lookAt(0,1.07,0)
+part(cyl,0,-.044,0,1.66,.088,1.66,0xffffff,studio)
+const wardrobe=$('wardrobe'),preview=$('preview'),options=[
+ ['學生','男生','女生'],['髮型','短髮','齊耳髮','馬尾','雙丸子'],['穿搭','運動服','襯衫','連帽衫'],['配色','湖綠','海藍','珊瑚','紫藤'],['配件','無','球帽','眼鏡','兩者'],['書包','橘色','藍色','黃色','不背']]
+const palette=[0x128f86,0x316cc0,0xe55747,0x8456b8],profileKey='ccps.student.v1'
+let saved=[0,0,0,0,1,0],draft,previewRenderer
+try{let data=JSON.parse(localStorage.getItem(profileKey));if(Array.isArray(data)&&data.length===options.length&&options.every((o,i)=>Number.isInteger(data[i])&&data[i]>=0&&data[i]<o.length-1))saved=data}catch{}
+const hoop=new T.TorusGeometry(.092,.012,8,28),smile=new T.TorusGeometry(.064,.009,6,20,1.85)
+function dress(group,[girl,hair,style,tint,extra,bag]){
+ group.traverse(o=>o.material?.dispose());group.clear()
+ if(group===hero)limbs.length=0
+ const skin=0xffc495,ink=0x22243a,brown=0x38262b,white=0xfffaf0,cloth=palette[tint],shirt=style===1?white:cloth,cap=extra%2,pack=[0xf16b34,0x214785,0xffba27][bag]
+ const orb=(a,h,b,w,y,d,col)=>part(ball,a,h,b,w,y,d,col,group)
+ const rect=(a,h,b,w,y,d,col)=>box(a,h,b,w,y,d,col,group)
+ for(let i of [-1,1]){
+  for(let arm of [false,true]){
+   let l=new T.Group();group.add(l);if(group===hero)limbs.push(l)
+   l.position.set(i*(arm?.352:.155),arm?1.05:.62,0)
+   part(cyl,0,-.22,0,.207,.45,.21,arm?shirt:ink,l)
+   part(cyl,0,-.366,0,.215,.053,.218,arm?style===1?cloth:white:white,l)
+   part(ball,0,-.45,arm?0:-.055,.235,.23,arm?.23:.38,arm?skin:cloth,l)
+   if(!arm)box(0,-.532,-.055,.234,.067,.346,white,l)
+  }
+  orb(i*.37,1.418,-.065,.155,.2,.15,skin)
+ }
+ rect(0,.904,0,.56,.62,.382,shirt)
+ if(style===0){rect(0,.855,-.197,.56,.062,.02,white);rect(0,.77,-.197,.56,.025,.02,white)}
+ if(style===1){rect(0,1,-.21,.075,.26,.035,cloth);for(let i of [-1,1])rect(i*.08,1.14,-.21,.134,.087,.041,cloth).rotation.z=i*.52}
+ if(style===2){orb(0,1.16,.084,.76,.33,.57,cloth);rect(0,.762,-.204,.36,.148,.04,cloth);for(let i of [-1,1])rect(i*.071,1.017,-.208,.018,.21,.02,white)}
+ if(bag!==3){
+  rect(0,.919,.294,.552,.59,.255,pack);rect(0,.828,.44,.42,.22,.073,pack);rect(0,.897,.482,.34,.024,.013,white)
+  for(let i of [-1,1])rect(i*.218,.978,-.203,.061,.445,.035,pack)
+ }
+ orb(0,1.56,.035,.885,.871,hair===1?.948:.86,brown)
+ orb(0,1.474,-.14,.81,.736,.686,skin)
+ orb(0,1.803,-.064,.891,.48,.845,brown)
+ for(let i of [-1,1]){
+  orb(i*.15,1.48,-.463,.073,.107,.041,ink)
+  orb(i*.143,1.505,-.485,.021,.026,.012,white)
+  orb(i*.241,1.382,-.405,.114,.048,.028,0xf28c76)
+  orb(i*.158,1.58,-.449,.098,girl?.018:.029,.021,brown).rotation.z=i*.11
+  if(girl)rect(i*.19,1.51,-.471,.052,.016,.015,ink).rotation.z=i*.46
+  if(extra>=2)part(hoop,i*.15,1.48,-.5,1,1,1,ink,group)
+  if(hair===1)orb(i*.382,1.447,-.013,.208,.642,.54,brown)
+  if(hair===3){orb(i*.43,1.73,.19,.246,.28,.28,cloth);orb(i*.541,1.81,.18,.39,.408,.4,brown)}
+ }
+ if(extra>=2)rect(0,1.49,-.499,.118,.023,.022,ink)
+ part(smile,0,1.395,-.469,1,1,1,0x82392f,group).rotation.z=-2.495
+ for(let j=-1;j<=1;j++)orb(j*.19,1.76,-.375,.29,hair===1?.242:.298,.19,brown).rotation.z=hair===1?0:-.59
+ if(hair===2){orb(0,1.757,.452,.29,.282,.263,cloth);orb(0,1.488,.585,.422,.713,.373,brown).rotation.x=-.44}
+ if(cap){orb(0,1.877,0,.994,.503,.985,0xffb628);part(cyl,0,1.828,-.33,.96,.061,.784,0xff9421,group);orb(0,2.123,0,.121,.093,.118,cloth)}
+}
+dress(hero,saved)
+function redraw(){
+ if(!previewRenderer){previewRenderer=new T.WebGLRenderer({canvas:preview,antialias:true,alpha:true});previewRenderer.setSize(480,480,false)}
+ previewRenderer.render(studio,portrait)
+}
+function updateChoices(){
+ dress(model,draft)
+ $('choices').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',draft[b.dataset.row]===Number(b.value)))
+ redraw()
+}
+$('choices').innerHTML=options.map(([name,...items],i)=>'<div role="group" aria-label="'+name+'"><b>'+name+'</b>'+items.map((title,j)=>'<button data-row="'+i+'" value="'+j+'">'+(i===3?'<i style="background:#'+palette[j].toString(16)+'"></i>':'')+title+'</button>').join('')+'</div>').join('')
+$('choices').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return
+ const i=Number(b.dataset.row),v=Number(b.value)
+ if(draft[i]===v)return
+ if(i===0){draft[1]=v?2:0;if(draft[4]<2)draft[4]=v?0:1}
+ draft[i]=v;updateChoices()
+}
+function chooseStudent(){
+ draft=saved.slice();keys={};stick=[0,0];model.rotation.y=pi-.28
+ wardrobe.showModal();wardrobe.scrollTop=0;updateChoices()
+}
+function turnStudent(){model.rotation.y+=pi;redraw()}
+let fingerX
+preview.onpointerdown=e=>{preview.setPointerCapture(e.pointerId);fingerX=e.clientX}
+preview.onpointermove=e=>{if(preview.hasPointerCapture(e.pointerId)){model.rotation.y+=(e.clientX-fingerX)*.02;fingerX=e.clientX;redraw()}}
+function wear(){
+ saved=draft.slice();dress(hero,saved)
+ try{localStorage.setItem(profileKey,JSON.stringify(saved))}catch{}
+ wardrobe.close();air=false;first=false;pitch=.14;dist=5.5;hero.rotation.y=-yaw;ui()
+}
 const map=$('map'),mc=map.getContext('2d')
 function valid(a,b,p=.45,h=1){return a>=-22&&(a<=21||a<=25&&b>=14&&b<=18)&&b>=-28&&b<=32&&!walls.some(([l,r,u,v,H])=>h<H+.25&&a>l-p&&a<r+p&&b>u-p&&b<v+p)}
 let x=25,z=16,yaw=-pi/2,pitch=.055,dist=8.2,air=true,first=false,dusk=false,az=-.79,tilt=.79,range=1,keys={},stick=[0,0],clockT=0,last=0,current=0
@@ -255,10 +352,10 @@ c.onlostpointercapture=e=>fingers.delete(e.pointerId)
 c.onwheel=e=>{e.preventDefault();scale(Math.exp(e.deltaY*.001))}
 const pad=$('pad');function joystick(e){if(!pad.hasPointerCapture(e.pointerId))return;let p=pad.getBoundingClientRect(),u=e.clientX-p.left-p.width/2,v=e.clientY-p.top-p.height/2,d=Math.max(32,Math.hypot(u,v));stick=[u/d,v/d];$('knob').style.transform='translate('+stick[0]*32+'px,'+stick[1]*32+'px)'}
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);joystick(e)};pad.onpointermove=joystick;pad.onlostpointercapture=()=>{stick=[0,0];$('knob').style.transform='none'}
-window.onkeydown=e=>{if(pop.open||e.target===spot)return;keys[e.key.toLowerCase()]=1}
+window.onkeydown=e=>{if(pop.open||wardrobe.open||e.target===spot)return;keys[e.key.toLowerCase()]=1}
 spot.onchange=(()=>{let fn=spot.onchange;return ()=>{fn();spot.blur()}})()
 window.onkeyup=e=>delete keys[e.key.toLowerCase()];window.onblur=()=>{keys={};stick=[0,0]}
 function resize(){cam.aspect=innerWidth/innerHeight;cam.far=Math.max(280,170/cam.aspect);cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight)}
-function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(!pop.open)move(dt);camera();mini();renderer.render(scene,cam);requestAnimationFrame(frame)}
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(wardrobe.open){requestAnimationFrame(frame);return}if(!pop.open)move(dt);camera();mini();renderer.render(scene,cam);requestAnimationFrame(frame)}
 window.onresize=resize;resize();home();requestAnimationFrame(frame)
 </script></html>
