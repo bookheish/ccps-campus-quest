@@ -47,6 +47,7 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 .nameTag.teacher:empty:not([hidden]){display:block}
 .nameTag.teacher:empty:before{margin:0}
 @media(max-width:420px){#wardrobe .roleBar button{padding:5px 10px}}
+@media(max-width:380px){#wardrobe #choices button[data-row="2"]{font-size:12px;padding-inline:1px}}
 </style>
 <canvas id="view" aria-label="中正國小 3D 校園"></canvas><div class="nameTag" id="studentTag" hidden dir="auto"></div>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button id="multi" onclick="openRoom()">多人</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
@@ -252,14 +253,16 @@ const bucketBrim=bucketProfile([[.40,1.808],[.488,1.805],[.647,1.701],[.664,1.70
 const bucketEdge=bucketProfile([[.663,1.703],[.672,1.719],[.657,1.739]])
 const tuft=new T.ConeGeometry(.5,1,9)
 const hoop=new T.TorusGeometry(.092,.012,8,28),smile=new T.TorusGeometry(.064,.009,6,20,1.85)
+const staffStyles=['穿搭','西裝','Polo 衫','運動外套','牛仔外套']
+const styleCount=(i,isTeacher)=>((isTeacher&&i===2)?staffStyles:options[i]).length-1
 const staffKey='ccps.staff.v1'
 let staffLook=[0,1,0,1,2,3],staff=false,editingStaff=false
-try{const d=JSON.parse(localStorage.getItem(staffKey));if(Array.isArray(d)&&d.length===6&&options.every((row,i)=>Number.isInteger(d[i])&&d[i]>=0&&d[i]<row.length-1))staffLook=d}catch{}
+try{const d=JSON.parse(localStorage.getItem(staffKey));if(Array.isArray(d)&&d.length===6&&options.every((row,i)=>Number.isInteger(d[i])&&d[i]>=0&&d[i]<styleCount(i,true)))staffLook=d}catch{}
 function dress(group,[girl,hair,style,tint,extra,bag],teacher=false){
  group.scale.setScalar(teacher&&group!==model?1.14:1)
  group.traverse(o=>o.material?.dispose());group.clear()
  if(group===hero)limbs.length=0
- const skin=0xffc495,ink=0x22243a,brown=0x38262b,white=0xfffaf0,cloth=palette[tint],shirt=teacher?(style===0?[0x194d49,0x253758,0x803f42,0x503b64][tint]:cloth):style===1?white:cloth,cap=extra%2,pack=[0xf16b34,0x214785,0xffba27][bag]
+ const skin=0xffc495,ink=0x22243a,brown=0x38262b,white=0xfffaf0,cloth=palette[tint],shirt=teacher?(style===3?[0x356b77,0x325f94,0x965452,0x585784][tint]:style===0?[0x194d49,0x253758,0x803f42,0x503b64][tint]:cloth):style===1?white:cloth,cap=extra%2,pack=[0xf16b34,0x214785,0xffba27][bag]
  const orb=(a,h,b,w,y,d,col)=>part(ball,a,h,b,w,y,d,col,group)
  const rect=(a,h,b,w,y,d,col)=>box(a,h,b,w,y,d,col,group)
  for(let i of [-1,1]){
@@ -267,7 +270,7 @@ function dress(group,[girl,hair,style,tint,extra,bag],teacher=false){
    let l=new T.Group();group.add(l);if(group===hero)limbs.push(l)
    l.position.set(i*(arm?.352:.155),arm?1.05:.62,0)
    part(cyl,0,-.22,0,.207,.45,.21,arm?shirt:ink,l)
-   part(cyl,0,-.366,0,.215,.053,.218,arm?style===1?cloth:white:white,l)
+   part(cyl,0,-.366,0,.215,.053,.218,arm?style===3?0x99bad3:style===1?cloth:white:white,l)
    part(ball,0,-.45,arm?0:-.055,.235,.23,arm?.23:.38,arm?skin:teacher&&style===0?0x452b21:cloth,l)
    if(!arm)box(0,-.532,-.055,.234,.067,.346,white,l)
   }
@@ -283,6 +286,23 @@ function dress(group,[girl,hair,style,tint,extra,bag],teacher=false){
   }else if(style===1){
    rect(0,1.068,-.202,.055,.197,.024,white)
    for(let i of [-1,1])rect(i*.092,1.131,-.22,.144,.092,.035,white).rotation.z=i*.48
+  }else if(style===3){
+   const wash=[0x548e99,0x5686b8,0xb97670,0x807daf][tint],thread=0xf4cf91
+   rect(0,.906,-.204,.134,.594,.022,white)
+   rect(0,.638,0,.575,.077,.404,shirt)
+   rect(0,.657,0,.578,.009,.407,thread)
+   rect(0,1.072,.203,.56,.009,.012,thread)
+   for(const side of [-1,1]){
+    rect(side*.091,.912,-.215,.048,.574,.026,wash)
+    rect(side*.071,.904,-.231,.008,.548,.008,thread)
+    rect(side*.145,1.133,-.226,.161,.105,.039,wash).rotation.z=-side*.53
+    rect(side*.195,.951,-.213,.132,.133,.022,wash)
+    rect(side*.195,1.009,-.233,.142,.046,.023,shirt)
+    rect(side*.195,.985,-.248,.139,.009,.007,thread)
+    orb(side*.195,1.003,-.25,.025,.025,.012,thread)
+    rect(side*.16,.873,.203,.009,.39,.012,wash).rotation.z=-side*.14
+   }
+   for(const y of [.719,.862,1.041])orb(.091,y,-.236,.026,.026,.014,thread)
   }else{
    rect(0,.907,-.206,.027,.6,.026,white)
    for(let i of [-1,1]){
@@ -378,7 +398,13 @@ function updateChoices(){
  $('kidRole').setAttribute('aria-pressed',!editingStaff);$('staffRole').setAttribute('aria-pressed',editingStaff)
  sample.classList.toggle('teacher',editingStaff)
  const rows=$('choices').children
- for(const [i,labels] of [[0,['性別','男生','女生']],[2,editingStaff?['穿搭','西裝','Polo 衫','運動外套']:options[2]],[5,editingStaff?['側包','棕色','深藍','卡其','不背']:options[5]]]){
+ for(const [i,labels] of [[0,['性別','男生','女生']],[2,editingStaff?staffStyles:options[2]],[5,editingStaff?['側包','棕色','深藍','卡其','不背']:options[5]]]){
+ if(i===2){
+  const row=rows[i]
+  if(editingStaff&&row.children.length===4){
+   const denim=document.createElement('button');denim.dataset.row='2';denim.value='3';row.appendChild(denim)
+  }else if(!editingStaff&&row.children.length===5)row.lastElementChild.remove()
+ }
  rows[i].setAttribute('aria-label',labels[0]);Array.from(rows[i].children).forEach((el,k)=>el.textContent=labels[k])
  }
  $('choices').querySelector('button[data-row="4"][value="1"]').textContent=draft[0]?'漁夫帽':'球帽'
@@ -530,7 +556,7 @@ function payload(){return [tag.textContent,staff?staffLook:saved,+x.toFixed(2),+
 function acceptState(id,p,isHost=false){
  if(id===myId||typeof id!=='string'||id.length>80||!Array.isArray(p)||p.length!==6)return
  let [n,style,u,v,y,moving]=p
- if(typeof n!=='string'||!n.trim()||n.length>16||!Array.isArray(style)||style.length!==6||!style.every((k,i)=>Number.isInteger(k)&&k>=0&&k<options[i].length-1)||![u,v,y].every(Number.isFinite)||Math.abs(u)>30||Math.abs(v)>36||typeof moving!=='boolean')return
+ if(typeof n!=='string'||!n.trim()||n.length>16||!Array.isArray(style)||style.length!==6||!style.every((k,i)=>Number.isInteger(k)&&k>=0&&k<styleCount(i,isHost))||![u,v,y].every(Number.isFinite)||Math.abs(u)>30||Math.abs(v)>36||typeof moving!=='boolean')return
  let o=others.get(id)
  if(!o){
  if(others.size>=35)return
