@@ -251,11 +251,20 @@ function dress(group,[girl,hair,style,tint,extra,bag]){
   if(girl)rect(i*.19,1.51,-.471,.052,.016,.015,ink).rotation.z=i*.46
   if(extra>=2)part(hoop,i*.15,1.48,-.5,1,1,1,ink,group)
   if(hair===1)orb(i*.382,1.447,-.013,.208,.642,.54,brown)
-  if(hair===3){orb(i*.43,1.73,.19,.246,.28,.28,cloth);orb(i*.541,1.81,.18,.39,.408,.4,brown)}
+  if(hair===3&&girl){orb(i*.43,1.73,.19,.246,.28,.28,cloth);orb(i*.541,1.81,.18,.39,.408,.4,brown)}
  }
  if(extra>=2)rect(0,1.49,-.499,.118,.023,.022,ink)
  part(smile,0,1.395,-.469,1,1,1,0x82392f,group).rotation.z=-2.495
- for(let j=-1;j<=1;j++)orb(j*.19,1.76,-.375,.29,hair===1?.242:.298,.19,brown).rotation.z=hair===1?0:-.59
+ if(hair===3&&!girl){
+  for(let j=0;j<14;j++){
+   const angle=j*pi/7,side=Math.sin(angle),front=Math.cos(angle),size=.245+.032*Math.cos(j*3)
+   orb(.397*side,1.623+.103*front+.028*Math.sin(j*4),-.405*front,size,size*1.06,size,j%3===0?0x472d27:brown)
+  }
+  if(!cap){
+   for(let j=0;j<10;j++)orb(.319*Math.sin(j*pi/5),1.857+.045*Math.cos(j*3),.313*Math.cos(j*pi/5),.343,.354,.35,j%2?brown:0x422921)
+   for(let j=-1;j<=1;j++)orb(j*.151,1.97-.044*Math.abs(j),.015,.34,.32,.43,brown)
+  }
+ }else for(let j=-1;j<=1;j++)orb(j*.19,1.76,-.375,.29,hair===1?.242:.298,.19,brown).rotation.z=hair===1?0:-.59
  if(hair===2){orb(0,1.757,.452,.29,.282,.263,cloth);orb(0,1.488,.585,.422,.713,.373,brown).rotation.x=-.44}
  if(cap){orb(0,1.877,0,.994,.503,.985,0xffb628);part(cyl,0,1.828,-.33,.96,.061,.784,0xff9421,group);orb(0,2.123,0,.121,.093,.118,cloth)}
 }
@@ -265,6 +274,7 @@ function redraw(){
  previewRenderer.render(studio,portrait)
 }
 function updateChoices(){
+ $('choices').querySelector('button[data-row="1"][value="3"]').textContent=draft[0]?'雙丸子':'自然捲'
  dress(model,draft)
  $('choices').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',draft[b.dataset.row]===Number(b.value)))
  redraw()
