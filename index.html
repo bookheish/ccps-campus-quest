@@ -48,7 +48,7 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 .nameTag.teacher:empty:before{margin:0}
 @media(max-width:420px){#wardrobe .roleBar button{padding:5px 10px}}
 @media(max-width:380px){#wardrobe #choices button[data-row="2"]{font-size:12px;padding-inline:1px}}
-</style>
+@media(max-width:380px){#wardrobe #choices button[data-row="1"]{padding-inline:1px;font-size:12px}}</style>
 <canvas id="view" aria-label="中正國小 3D 校園"></canvas><div class="nameTag" id="studentTag" hidden dir="auto"></div>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button id="multi" onclick="openRoom()">多人</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
 <nav><select id="spot" aria-label="景點"></select><button id="air" onclick="toggleAir()">空拍</button><button id="eye" onclick="eyeView()">第一人稱</button><button id="light" onclick="lighting()">傍晚</button></nav>
@@ -254,10 +254,10 @@ const bucketEdge=bucketProfile([[.663,1.703],[.672,1.719],[.657,1.739]])
 const tuft=new T.ConeGeometry(.5,1,9)
 const hoop=new T.TorusGeometry(.092,.012,8,28),smile=new T.TorusGeometry(.064,.009,6,20,1.85)
 const staffStyles=['穿搭','西裝','Polo 衫','運動外套','牛仔外套']
-const styleCount=(i,isTeacher)=>((isTeacher&&i===2)?staffStyles:options[i]).length-1
+const styleCount=(i,isTeacher,gender)=>isTeacher&&gender===0&&i===1?5:((isTeacher&&i===2)?staffStyles:options[i]).length-1
 const staffKey='ccps.staff.v1'
 let staffLook=[0,1,0,1,2,3],staff=false,editingStaff=false
-try{const d=JSON.parse(localStorage.getItem(staffKey));if(Array.isArray(d)&&d.length===6&&options.every((row,i)=>Number.isInteger(d[i])&&d[i]>=0&&d[i]<styleCount(i,true)))staffLook=d}catch{}
+try{const d=JSON.parse(localStorage.getItem(staffKey));if(Array.isArray(d)&&d.length===6&&options.every((row,i)=>Number.isInteger(d[i])&&d[i]>=0&&d[i]<styleCount(i,true,d[0])))staffLook=d}catch{}
 function dress(group,[girl,hair,style,tint,extra,bag],teacher=false){
  group.scale.setScalar(teacher&&group!==model?1.14:1)
  group.traverse(o=>o.material?.dispose());group.clear()
@@ -334,7 +334,14 @@ function dress(group,[girl,hair,style,tint,extra,bag],teacher=false){
  }
  orb(0,1.56,.035,.885,.871,girl&&hair===1?.948:.86,brown)
  orb(0,1.474,-.14,.81,.736,.686,skin)
- if(girl&&cap)orb(0,1.76,-.03,.85,.38,.81,brown);else orb(0,1.803,-.064,.891,.48,.845,brown)
+ const centerPart=teacher&&!girl&&hair===4
+ if(centerPart){
+  for(const side of [-1,1]){
+   if(!cap)orb(side*.198,1.837,-.086,.545,.463,.797,brown).rotation.z=-side*.39
+   orb(side*.233,cap?1.745:1.798,-.344,.527,cap?.204:.282,.268,brown).rotation.z=-side*.64
+   orb(side*.361,1.655,-.224,.16,.352,.216,brown).rotation.z=side*.25
+  }
+ }else if(girl&&cap)orb(0,1.76,-.03,.85,.38,.81,brown);else orb(0,1.803,-.064,.891,.48,.845,brown)
  for(let i of [-1,1]){
   orb(i*.15,1.48,-.463,.073,.107,.041,ink)
   orb(i*.143,1.505,-.485,.021,.026,.012,white)
@@ -375,7 +382,7 @@ function dress(group,[girl,hair,style,tint,extra,bag],teacher=false){
    for(let j=0;j<10;j++)orb(.319*Math.sin(j*pi/5),1.857+.045*Math.cos(j*3),.313*Math.cos(j*pi/5),.343,.354,.35,j%2?brown:0x422921)
    for(let j=-1;j<=1;j++)orb(j*.151,1.97-.044*Math.abs(j),.015,.34,.32,.43,brown)
   }
- }else for(let j=-1;j<=1;j++)orb(j*.19,girl&&cap?1.727:1.76,girl&&cap?-.35:-.375,.29,girl&&cap?.213:hair===1?.242:.298,.19,brown).rotation.z=hair===1?0:-.59
+ }else if(!centerPart)for(let j=-1;j<=1;j++)orb(j*.19,girl&&cap?1.727:1.76,girl&&cap?-.35:-.375,.29,girl&&cap?.213:hair===1?.242:.298,.19,brown).rotation.z=hair===1?0:-.59
  if(girl&&hair===2&&cap){orb(0,1.535,.445,.288,.247,.255,cloth);orb(0,1.296,.572,.416,.65,.355,brown).rotation.x=-.44}else if(girl&&hair===2){orb(0,1.757,.452,.29,.282,.263,cloth);orb(0,1.488,.585,.422,.713,.373,brown).rotation.x=-.44}
  if(cap&&girl){
   for(const [geo,color] of [[bucketCrown,0xffbf36],[bucketBand,cloth],[bucketBrim,0xffb227],[bucketEdge,0xe68a16]])part(geo,0,0,0,1,1,1,color,group)
@@ -409,6 +416,11 @@ function updateChoices(){
  }
  $('choices').querySelector('button[data-row="4"][value="1"]').textContent=draft[0]?'漁夫帽':'球帽'
  const hairNames=draft[0]?options[1].slice(1):['短髮','側分','刺蝟頭','自然捲']
+ if(editingStaff&&draft[0]===0)hairNames.push('中分頭')
+ const hairRow=rows[1]
+ if(hairNames.length===5&&hairRow.children.length===5){
+  const middle=document.createElement('button');middle.dataset.row='1';middle.value='4';hairRow.appendChild(middle)
+ }else if(hairNames.length===4&&hairRow.children.length===6)hairRow.lastElementChild.remove()
  $('choices').querySelectorAll('button[data-row="1"]').forEach(b=>b.textContent=hairNames[Number(b.value)])
  dress(model,draft,editingStaff)
  $('choices').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',draft[b.dataset.row]===Number(b.value)))
@@ -556,7 +568,7 @@ function payload(){return [tag.textContent,staff?staffLook:saved,+x.toFixed(2),+
 function acceptState(id,p,isHost=false){
  if(id===myId||typeof id!=='string'||id.length>80||!Array.isArray(p)||p.length!==6)return
  let [n,style,u,v,y,moving]=p
- if(typeof n!=='string'||!n.trim()||n.length>16||!Array.isArray(style)||style.length!==6||!style.every((k,i)=>Number.isInteger(k)&&k>=0&&k<styleCount(i,isHost))||![u,v,y].every(Number.isFinite)||Math.abs(u)>30||Math.abs(v)>36||typeof moving!=='boolean')return
+ if(typeof n!=='string'||!n.trim()||n.length>16||!Array.isArray(style)||style.length!==6||!style.every((k,i)=>Number.isInteger(k)&&k>=0&&k<styleCount(i,isHost,style[0]))||![u,v,y].every(Number.isFinite)||Math.abs(u)>30||Math.abs(v)>36||typeof moving!=='boolean')return
  let o=others.get(id)
  if(!o){
  if(others.size>=35)return
