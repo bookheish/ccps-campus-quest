@@ -37,6 +37,16 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 #roomBox button{margin:5px 0}#roomBox p{font-size:14px}#roomTitle{user-select:text}#members{overflow-wrap:anywhere}#netStatus{color:#a34620}#roomBox .closeRoom{float:right;width:42px;min-height:35px;padding:5px;margin:0}
 @media(max-width:760px){header{gap:4px;left:6px}header button{padding:8px}.brand small,.brand svg{display:none}.brand{padding:8px;font-size:14px}}
 @media(max-width:375px){header button{font-size:13px;padding:6px}.brand{padding:5px;font-size:12px}}
+#wardrobe .roleBar{display:flex;align-items:center;gap:7px;margin-bottom:12px}
+#wardrobe .roleBar h2{margin:0 auto 0 0;font-size:18px}
+#wardrobe .roleBar button{width:auto;padding:6px 15px}
+#wardrobe .roleBar button[aria-pressed=true]{background:#116860;color:white}
+#wardrobe .roleBar button:disabled{opacity:.42;cursor:default}
+.nameTag.teacher,#studentTag.teacher{background:#523815;color:#fff7dc;border:2px solid #ffda78}
+.nameTag.teacher:before{content:'老師';font-size:13px;margin-right:7px;color:#ffda78}
+.nameTag.teacher:empty:not([hidden]){display:block}
+.nameTag.teacher:empty:before{margin:0}
+@media(max-width:420px){#wardrobe .roleBar button{padding:5px 10px}}
 </style>
 <canvas id="view" aria-label="中正國小 3D 校園"></canvas><div class="nameTag" id="studentTag" hidden dir="auto"></div>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button id="multi" onclick="openRoom()">多人</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
@@ -44,13 +54,13 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 <aside><canvas id="map" width="360" height="360" aria-label="校園小地圖，點選地點切換"></canvas></aside>
 <div id="pad" hidden><div id="knob"></div></div><footer><span id="caption"></span><button id="action" onclick="toggleAir()">進入校園</button></footer>
 <dialog id="roomBox" aria-labelledby="roomTitle"><button class="closeRoom" aria-label="關閉" onclick="roomBox.close()">✕</button><h2 id="roomTitle">多人校園</h2>
-<div id="entry"><p>同房的人會看到你的名字、造型和校園位置。請使用暱稱或座號，房號只給同學。連線使用 PeerJS，房主需保持頁面開啟。</p>
+<div id="entry"><p>同房的人會看到你的名字、造型和校園位置。請使用暱稱或座號，房號只給同學。連線使用 PeerJS，房主自動使用教師造型，需保持頁面開啟。</p>
 <label>姓名或暱稱<input id="alias" maxlength="16" autocomplete="off" placeholder="例如：小松鼠"></label>
 <label>房號<input id="roomNumber" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="加入時輸入 8 位數"></label>
 <button class="main" onclick="startRoom(false)">加入房間</button><button onclick="startRoom(true)">建立房間</button></div>
 <div id="activeRoom" hidden><p id="members"></p><button class="main" onclick="roomBox.close()">回校園</button><button id="lockRoom" onclick="locked=!locked;roster()">鎖定房間</button></div>
 <p id="netStatus" role="status"></p><button id="exitRoom" hidden onclick="disconnectRoom()">取消連線</button></dialog>
-<dialog id="wardrobe" aria-labelledby="pickTitle"><h2 id="pickTitle">選擇學生造型</h2><div id="identity"><label for="studentName">姓名</label><input id="studentName" placeholder="姓名或暱稱（選填）" dir="auto" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="nameNote"><small id="nameNote">單人時只有自己看得到，重新整理後清除。</small></div><div class="fitting"><div class="mirror"><div class="nameTag" id="sampleName" dir="auto"></div><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
+<dialog id="wardrobe" aria-labelledby="pickTitle"><div class="roleBar"><h2 id="pickTitle">選擇造型</h2><button id="kidRole" onclick="switchOutfit(false)">學生</button><button id="staffRole" onclick="switchOutfit(true)">教師</button></div><div id="identity"><label for="studentName">姓名</label><input id="studentName" placeholder="姓名或暱稱（選填）" dir="auto" maxlength="16" autocomplete="off" spellcheck="false" aria-describedby="nameNote"><small id="nameNote">單人時只有自己看得到，重新整理後清除。</small></div><div class="fitting"><div class="mirror"><div class="nameTag" id="sampleName" dir="auto"></div><canvas id="preview" aria-label="拖曳旋轉角色"></canvas><button onclick="turnStudent()">↻ 轉身</button></div><div id="choices"></div></div><div class="actions"><button onclick="wardrobe.close()">取消</button><button class="main" onclick="wear()">套用並進入校園</button></div></dialog><dialog id="pop"><section id="panel"></section><button class="main" onclick="pop.close()">關閉</button></dialog><script>
 /*The MIT License
 
 Copyright © 2010-2025 three.js authors
@@ -242,10 +252,14 @@ const bucketBrim=bucketProfile([[.40,1.808],[.488,1.805],[.647,1.701],[.664,1.70
 const bucketEdge=bucketProfile([[.663,1.703],[.672,1.719],[.657,1.739]])
 const tuft=new T.ConeGeometry(.5,1,9)
 const hoop=new T.TorusGeometry(.092,.012,8,28),smile=new T.TorusGeometry(.064,.009,6,20,1.85)
-function dress(group,[girl,hair,style,tint,extra,bag]){
+const staffKey='ccps.staff.v1'
+let staffLook=[0,1,0,1,2,3],staff=false,editingStaff=false
+try{const d=JSON.parse(localStorage.getItem(staffKey));if(Array.isArray(d)&&d.length===6&&options.every((row,i)=>Number.isInteger(d[i])&&d[i]>=0&&d[i]<row.length-1))staffLook=d}catch{}
+function dress(group,[girl,hair,style,tint,extra,bag],teacher=false){
+ group.scale.setScalar(teacher&&group!==model?1.14:1)
  group.traverse(o=>o.material?.dispose());group.clear()
  if(group===hero)limbs.length=0
- const skin=0xffc495,ink=0x22243a,brown=0x38262b,white=0xfffaf0,cloth=palette[tint],shirt=style===1?white:cloth,cap=extra%2,pack=[0xf16b34,0x214785,0xffba27][bag]
+ const skin=0xffc495,ink=0x22243a,brown=0x38262b,white=0xfffaf0,cloth=palette[tint],shirt=teacher?(style===0?[0x194d49,0x253758,0x803f42,0x503b64][tint]:cloth):style===1?white:cloth,cap=extra%2,pack=[0xf16b34,0x214785,0xffba27][bag]
  const orb=(a,h,b,w,y,d,col)=>part(ball,a,h,b,w,y,d,col,group)
  const rect=(a,h,b,w,y,d,col)=>box(a,h,b,w,y,d,col,group)
  for(let i of [-1,1]){
@@ -254,16 +268,47 @@ function dress(group,[girl,hair,style,tint,extra,bag]){
    l.position.set(i*(arm?.352:.155),arm?1.05:.62,0)
    part(cyl,0,-.22,0,.207,.45,.21,arm?shirt:ink,l)
    part(cyl,0,-.366,0,.215,.053,.218,arm?style===1?cloth:white:white,l)
-   part(ball,0,-.45,arm?0:-.055,.235,.23,arm?.23:.38,arm?skin:cloth,l)
+   part(ball,0,-.45,arm?0:-.055,.235,.23,arm?.23:.38,arm?skin:teacher&&style===0?0x452b21:cloth,l)
    if(!arm)box(0,-.532,-.055,.234,.067,.346,white,l)
   }
   orb(i*.37,1.418,-.065,.155,.2,.15,skin)
  }
  rect(0,.904,0,.56,.62,.382,shirt)
- if(style===0){rect(0,.855,-.197,.56,.062,.02,white);rect(0,.77,-.197,.56,.025,.02,white)}
- if(style===1){rect(0,1,-.21,.075,.26,.035,cloth);for(let i of [-1,1])rect(i*.08,1.14,-.21,.134,.087,.041,cloth).rotation.z=i*.52}
- if(style===2){orb(0,1.16,.084,.76,.33,.57,cloth);rect(0,.762,-.204,.36,.148,.04,cloth);for(let i of [-1,1])rect(i*.071,1.017,-.208,.018,.21,.02,white)}
- if(bag!==3){
+ if(teacher){
+  if(style===0){
+   rect(0,1.035,-.202,.244,.33,.03,white)
+   rect(0,1.03,-.23,.061,.26,.025,0xb84638)
+   for(let i of [-1,1])rect(i*.127,1.014,-.236,.093,.392,.036,shirt).rotation.z=-i*.42
+   for(let h of [.69,.776])orb(0,h,-.208,.039,.039,.022,0xffd690)
+  }else if(style===1){
+   rect(0,1.068,-.202,.055,.197,.024,white)
+   for(let i of [-1,1])rect(i*.092,1.131,-.22,.144,.092,.035,white).rotation.z=i*.48
+  }else{
+   rect(0,.907,-.206,.027,.6,.026,white)
+   for(let i of [-1,1]){
+    rect(i*.145,1.033,-.212,.298,.048,.026,white).rotation.z=-i*.32
+    rect(i*.145,1.108,-.212,.298,.025,.026,white).rotation.z=-i*.32
+   }
+   rect(0,1.042,.197,.56,.07,.021,white)
+  }
+  for(let i of [-1,1])rect(i*.082,.997,-.265,.026,.404,.021,0xffbd36).rotation.z=-i*.407
+  rect(0,.773,-.278,.194,.155,.032,0xffbc31)
+  rect(0,.764,-.299,.167,.108,.014,white)
+  rect(-.045,.765,-.31,.054,.073,.01,0x16887b)
+  for(let h of [.751,.784])rect(.036,h,-.31,.069,.012,.013,ink)
+  rect(0,1.165,.202,.315,.028,.025,0xffbd36)
+  if(bag!==3){
+   const leather=[0x9c542f,0x233858,0xc89748][bag]
+   rect(0,.957,.265,.078,.854,.055,leather).rotation.z=.73
+   rect(.269,.665,.29,.456,.352,.17,leather)
+   rect(.269,.742,.394,.476,.177,.047,leather)
+   rect(.269,.667,.426,.088,.061,.026,0xffcf61)
+  }
+ }
+ if(!teacher&&style===0){rect(0,.855,-.197,.56,.062,.02,white);rect(0,.77,-.197,.56,.025,.02,white)}
+ if(!teacher&&style===1){rect(0,1,-.21,.075,.26,.035,cloth);for(let i of [-1,1])rect(i*.08,1.14,-.21,.134,.087,.041,cloth).rotation.z=i*.52}
+ if(!teacher&&style===2){orb(0,1.16,.084,.76,.33,.57,cloth);rect(0,.762,-.204,.36,.148,.04,cloth);for(let i of [-1,1])rect(i*.071,1.017,-.208,.018,.21,.02,white)}
+ if(!teacher&&bag!==3){
   rect(0,.919,.294,.552,.59,.255,pack);rect(0,.828,.44,.42,.22,.073,pack);rect(0,.897,.482,.34,.024,.013,white)
   for(let i of [-1,1])rect(i*.218,.978,-.203,.061,.445,.035,pack)
  }
@@ -321,11 +366,25 @@ function redraw(){
  if(!previewRenderer){previewRenderer=new T.WebGLRenderer({canvas:preview,antialias:true,alpha:true});previewRenderer.setSize(480,480,false)}
  previewRenderer.render(studio,portrait)
 }
+function applyRole(value){
+ staff=value;tag.classList.toggle('teacher',staff);dress(hero,staff?staffLook:saved,staff)
+}
+function switchOutfit(value){
+ if(online&&value!==hosting)return
+ editingStaff=value;draft=(value?staffLook:saved).slice();updateChoices()
+}
 function updateChoices(){
+ $('kidRole').disabled=online&&hosting;$('staffRole').disabled=online&&!hosting
+ $('kidRole').setAttribute('aria-pressed',!editingStaff);$('staffRole').setAttribute('aria-pressed',editingStaff)
+ sample.classList.toggle('teacher',editingStaff)
+ const rows=$('choices').children
+ for(const [i,labels] of [[0,['性別','男生','女生']],[2,editingStaff?['穿搭','西裝','Polo 衫','運動外套']:options[2]],[5,editingStaff?['側包','棕色','深藍','卡其','不背']:options[5]]]){
+ rows[i].setAttribute('aria-label',labels[0]);Array.from(rows[i].children).forEach((el,k)=>el.textContent=labels[k])
+ }
  $('choices').querySelector('button[data-row="4"][value="1"]').textContent=draft[0]?'漁夫帽':'球帽'
  const hairNames=draft[0]?options[1].slice(1):['短髮','側分','刺蝟頭','自然捲']
  $('choices').querySelectorAll('button[data-row="1"]').forEach(b=>b.textContent=hairNames[Number(b.value)])
- dress(model,draft)
+ dress(model,draft,editingStaff)
  $('choices').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',draft[b.dataset.row]===Number(b.value)))
  redraw()
 }
@@ -341,15 +400,15 @@ const studentInput=$('studentName'),tag=$('studentTag'),sample=$('sampleName'),h
 studentInput.oninput=()=>{sample.textContent=studentInput.value.trim()}
 wardrobe.addEventListener('close',()=>{studentInput.value='';sample.textContent=''})
 function placeTag(hero,tag){
- if(air||!tag.textContent||!hero.visible){tag.hidden=true;return}
- headPoint.copy(hero.position);headPoint.y+=2.2;headPoint.project(cam)
+ if(air||(!tag.textContent&&!tag.classList.contains("teacher"))||!hero.visible){tag.hidden=true;return}
+ headPoint.copy(hero.position);headPoint.y+=2.2*hero.scale.y;headPoint.project(cam)
  tag.hidden=headPoint.z>1||headPoint.z< -1||headPoint.y>1||headPoint.y< -1
  if(!tag.hidden)tag.style.transform='translate('+Math.round((headPoint.x+1)*innerWidth/2)+'px,'+Math.round((1-headPoint.y)*innerHeight/2-7)+'px) translate(-50%,-100%)'
 }
 function chooseStudent(){
  studentInput.value=sample.textContent=tag.textContent
- draft=saved.slice();keys={};stick=[0,0];model.rotation.y=pi-.28
- wardrobe.showModal();wardrobe.scrollTop=0;updateChoices()
+ keys={};stick=[0,0];model.rotation.y=pi-.28
+ wardrobe.showModal();wardrobe.scrollTop=0;switchOutfit(staff)
 }
 function turnStudent(){model.rotation.y+=pi;redraw()}
 let fingerX
@@ -358,8 +417,9 @@ preview.onpointermove=e=>{if(preview.hasPointerCapture(e.pointerId)){model.rotat
 function wear(){
  if(online&&!studentInput.value.trim()){studentInput.value=tag.textContent;sample.textContent=tag.textContent;studentInput.focus();return}
  tag.textContent=studentInput.value.trim()
- saved=draft.slice();dress(hero,saved)
- try{localStorage.setItem(profileKey,JSON.stringify(saved))}catch{}
+ if(editingStaff)staffLook=draft.slice();else saved=draft.slice()
+ applyRole(editingStaff);roster()
+ try{localStorage.setItem(staff?staffKey:profileKey,JSON.stringify(draft))}catch{}
  wardrobe.close();air=false;first=false;pitch=.14;dist=current===0?8.2:5.5;hero.rotation.y=-yaw;ui()
 }
 const map=$('map'),mc=map.getContext('2d')
@@ -449,7 +509,7 @@ function roster(){
  $('lockRoom').hidden=!hosting
  $('lockRoom').textContent=locked?'解除鎖定':'鎖定房間'
  $('roomTitle').textContent=online?'房號 '+code:'多人校園'
- $('members').textContent=online?[tag.textContent+'（我）',...Array.from(others.values(),o=>o.label.textContent)].join('、'):''
+ $('members').textContent=online?[(hosting?'老師 · ':'')+tag.textContent+'（我）',...Array.from(others.values(),o=>(o.label.classList.contains('teacher')?'老師 · ':'')+o.label.textContent)].join('、'):''
  $('nameNote').textContent=online?'套用後，同房成員會看到新名字。':'單人時只有自己看得到，重新整理後清除。'
 }
 function openRoom(){
@@ -466,8 +526,8 @@ function disconnectRoom(msg=''){
  $('netStatus').textContent=msg;$('roomNumber').value='';roster()
  if(msg&&!roomBox.open&&!wardrobe.open&&!pop.open)openRoom()
 }
-function payload(){return [tag.textContent,saved,+x.toFixed(2),+z.toFixed(2),+hero.rotation.y.toFixed(2),clockT>0]}
-function acceptState(id,p){
+function payload(){return [tag.textContent,staff?staffLook:saved,+x.toFixed(2),+z.toFixed(2),+hero.rotation.y.toFixed(2),clockT>0]}
+function acceptState(id,p,isHost=false){
  if(id===myId||typeof id!=='string'||id.length>80||!Array.isArray(p)||p.length!==6)return
  let [n,style,u,v,y,moving]=p
  if(typeof n!=='string'||!n.trim()||n.length>16||!Array.isArray(style)||style.length!==6||!style.every((k,i)=>Number.isInteger(k)&&k>=0&&k<options[i].length-1)||![u,v,y].every(Number.isFinite)||Math.abs(u)>30||Math.abs(v)>36||typeof moving!=='boolean')return
@@ -475,10 +535,10 @@ function acceptState(id,p){
  if(!o){
  if(others.size>=35)return
  const body=new T.Group(),label=document.createElement('div')
- label.className='nameTag guest';label.dir='auto';label.hidden=true;tag.before(label)
+ label.className=isHost?'nameTag guest teacher':'nameTag guest';label.dir='auto';label.hidden=true;tag.before(label)
  scene.add(body);body.position.set(u,.07,v);o={body,label};others.set(id,o)
  }
- if(o.style!==style.join()){dress(o.body,style);o.style=style.join()}
+ if(o.style!==style.join()){dress(o.body,style,isHost);o.style=style.join()}
  if(o.label.textContent!==n){o.label.textContent=n;roster()}
  o.p=p
 }
@@ -517,12 +577,12 @@ function connectPeer(conn,seq){
  if(!Array.isArray(data)||data.length>36||!data.every(a=>Array.isArray(a)&&a.length===2))return
  let ids=new Set(data.map(a=>a[0]))
  for(let key of others.keys())if(!ids.has(key))removePerson(key)
- for(let [key,state] of data)acceptState(key,state)
+ for(let [key,state] of data)acceptState(key,state,key===id)
  if(!online&&others.has(id))readyRoom()
  })
 }
 function readyRoom(){
- clearTimeout(limitTimer);online=true;$('netStatus').textContent='';roster()
+ clearTimeout(limitTimer);online=true;applyRole(hosting);if(wardrobe.open)wardrobe.close();$('netStatus').textContent='';roster()
  if(air)visit(4)
  if(!hosting){x=-4+Math.random()*7;z=10+Math.random()*4;current=-1;air=false;first=false;yaw=0;hero.rotation.y=0;ui();roomBox.close()}
 }
