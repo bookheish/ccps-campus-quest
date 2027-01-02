@@ -55,14 +55,52 @@ footer{bottom:24px;left:50%;transform:translateX(-50%);background:#143648ed;colo
 #rally{position:fixed;right:18px;bottom:25px;background:#ffda79;color:#243943}
 #notice{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#133945ed;color:white;padding:11px 17px;border-radius:18px;pointer-events:none;text-align:center;width:max-content;max-width:92vw;z-index:4}
 @media(max-width:650px){#rally{right:12px;bottom:100px}#notice{bottom:177px;font-size:13px}}
+
+#talkOpen,#talkPanel{position:fixed;left:18px;bottom:151px;z-index:5}
+#talkPanel{background:#f8fcfb;border:1px solid #ffffffaa;box-shadow:0 10px 38px #10374040;border-radius:19px;padding:12px;width:min(350px,94vw);max-height:calc(100dvh - 110px);bottom:92px;overflow:auto;overscroll-behavior:contain;font-size:14px}
+.talkRow,#talkList>div{display:flex;align-items:center;gap:6px}
+.talkRow strong,#talkList span{flex:1;overflow-wrap:anywhere;font-size:16px}
+#talkPanel button{box-shadow:none;min-height:36px;padding:6px 10px;border-radius:10px}
+#talkPanel button:not(.main):not([aria-pressed=true]){background:#e2f0ed}
+#talkPanel button:hover{filter:brightness(.95)}
+#talkPanel :disabled{opacity:.55;cursor:default}
+#talkText{min-width:0;flex:1;font:400 16px system-ui;padding:9px;border:1px solid #adcac5;border-radius:10px;user-select:text}
+#talkForm{margin-top:8px}
+#talkFeed,#talkList{overflow:auto;height:min(25dvh,200px);margin-top:8px;overscroll-behavior:contain}
+#talkList>div{margin:4px 0}
+#talkAdmin{padding-top:8px}
+#talkFeed:empty:before{content:'和同房的同學打聲招呼吧！';color:#53736e}
+#talkFeed>div{overflow-wrap:anywhere;font-weight:500;padding:6px 8px;background:white;border-radius:9px;margin-bottom:5px;user-select:text}
+#talkFeed b{color:#116860;margin-right:7px}
+#talkFeed .fromTeacher{background:#fff1c9}
+#talkFeed .fromTeacher b{color:#764809}
+#talkHint{font-size:12px;color:#496761;padding:7px 0}
+#talkOptions{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:6px}
+#talkOptions button{padding:3px}
+#talkOptions button:nth-child(n+7){grid-column:span 3}
+#talkBanner{position:fixed;top:22%;left:50%;transform:translateX(-50%);max-width:min(90vw,500px);width:max-content;padding:14px 22px;border-radius:16px;background:#ffdf88;color:#433214;font-size:18px;box-shadow:0 6px 28px #18334630;overflow-wrap:anywhere;z-index:9;pointer-events:none}
+.speech{position:fixed;top:0;left:0;max-width:min(210px,55vw);background:white;border-radius:14px;padding:7px 11px;font-size:14px;overflow-wrap:anywhere;pointer-events:none;box-shadow:0 4px 15px #122f4533;margin-top:-37px}
+.speech:after{content:'';position:absolute;top:100%;left:50%;border:6px solid transparent;border-top-color:white;transform:translateX(-50%)}
+@media(max-width:720px){#talkOpen{bottom:214px;left:12px}#talkPanel{left:3vw;bottom:10px;max-height:95dvh}}
+@media(max-height:480px){#talkOpen{bottom:110px}#talkPanel{bottom:5px;max-height:96dvh}}
 </style>
 <canvas id="view" aria-label="中正國小 3D 校園"></canvas><div class="nameTag" id="studentTag" hidden dir="auto"></div>
 <header><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#116860" stroke-width="2.5" stroke-linejoin="round"><path d="M2 14L16 5l14 9M6 13v14h20V13M13 27v-8h6v8M16 5V1h7v4" /></svg>梧棲中正國小<small>3D 校園導覽</small></div><button class="main" onclick="chooseStudent()">角色</button><button id="multi" onclick="openRoom()">多人</button><button onclick="help()" aria-label="操作說明">？</button><button onclick="home()">回全景</button></header>
 <nav><select id="spot" aria-label="景點"></select><button id="air" onclick="toggleAir()">空拍</button><button id="eye" onclick="eyeView()">第一人稱</button><button id="light" onclick="lighting()">傍晚</button></nav>
 <aside><canvas id="map" width="360" height="360" aria-label="校園小地圖，點選地點切換"></canvas></aside>
 <div id="pad" hidden><div id="knob"></div></div><footer><span id="caption"></span><button id="action" onclick="toggleAir()">進入校園</button></footer>
-<button hidden id="rally" onclick="rally()">一鍵集合</button><div hidden role="status" id="notice"></div><dialog id="roomBox" aria-labelledby="roomTitle"><button class="closeRoom" aria-label="關閉" onclick="roomBox.close()">✕</button><h2 id="roomTitle">多人校園</h2>
-<div id="entry"><p>同房的人會看到你的名字、造型和校園位置。請使用暱稱或座號，房號只給同學。連線使用 PeerJS，教師建立房間並保持頁面開啟，學生輸入房號加入。</p>
+<button hidden id="talkOpen" class="main" aria-controls="talkPanel">全班聊天</button>
+<section hidden id="talkPanel" aria-label="全班聊天">
+<div class="talkRow"><strong>全班聊天</strong><button id="talkManage" hidden aria-expanded="false">管理</button><button id="talkClose">收合</button></div>
+<div hidden id="talkAdmin"><button id="talkMute"></button><div id="talkList"></div></div>
+<div id="talkFeed" role="log" aria-label="聊天訊息"></div>
+<div id="talkHint" role="status"></div>
+<div class="talkRow"><button id="talkFast" aria-expanded="false">😊 常用語</button><button hidden id="talkCast" aria-pressed="false">📢 教師廣播</button></div>
+<div hidden id="talkOptions"></div>
+<form class="talkRow" id="talkForm"><input id="talkText" autocomplete="off" aria-label="聊天訊息" placeholder="輸入訊息（最多 50 字）" maxlength="100"><button class="main" id="talkSend">送出</button></form>
+</section>
+<div hidden id="talkBanner" role="alert"></div><button hidden id="rally" onclick="rally()">一鍵集合</button><div hidden role="status" id="notice"></div><dialog id="roomBox" aria-labelledby="roomTitle"><button class="closeRoom" aria-label="關閉" onclick="roomBox.close()">✕</button><h2 id="roomTitle">多人校園</h2>
+<div id="entry"><p>同房的人會看到你的名字、造型、聊天訊息和校園位置。請使用暱稱或座號，房號只給同學。連線使用 PeerJS，教師建立房間並保持頁面開啟，學生輸入房號加入。</p>
 <label>姓名或暱稱（已鎖定）<input readonly id="alias" maxlength="16" autocomplete="off" placeholder="例如：小松鼠"></label>
 <label id="joinLabel">房號<input id="roomNumber" maxlength="8" inputmode="numeric" autocomplete="off" placeholder="加入時輸入 8 位數"></label>
 <button id="joinBtn" class="main" onclick="startRoom(false)">加入房間</button><button id="createBtn" class="main" onclick="startRoom(true)">建立房間</button></div>
@@ -566,6 +604,121 @@ window.onkeyup=e=>delete keys[e.key.toLowerCase()];window.onblur=()=>{keys={};st
 function resize(){cam.aspect=innerWidth/innerHeight;cam.far=Math.max(280,170/cam.aspect);cam.updateProjectionMatrix();renderer.setPixelRatio(Math.min(1.6,devicePixelRatio||1));renderer.setSize(innerWidth,innerHeight)}
 const roomBox=$('roomBox'),others=new Map(),links=new Map()
 let network=null,hosting=false,online=false,locked=false,code='',myId='',attempt=0,limitTimer,peerLoad
+const classChat=(()=>{
+ const open=$('talkOpen'),panel=$('talkPanel'),feed=$('talkFeed'),input=$('talkText'),hint=$('talkHint'),cast=$('talkCast'),admin=$('talkAdmin'),fast=$('talkFast'),options=$('talkOptions'),banner=$('talkBanner')
+ const muted=new Set(),recent=new Map(),bubbles=new Map()
+ let all=false,silent=false,announce=false,unread=0,timer
+ function send(c,d){if(c?.open)try{c.send(d)}catch{c.close()}}
+ function policy(c){send(c,{kind:'quiet',silent:all||muted.has(c.peer)})}
+ function update(){
+  open.hidden=!online||!panel.hidden
+  open.textContent='全班聊天'+(unread?' · '+unread:'')
+  $('talkManage').hidden=cast.hidden=!hosting
+  $('talkMute').textContent=all?'解除全班禁言':'全班禁言'
+  $('talkManage').setAttribute('aria-expanded',!admin.hidden)
+  fast.setAttribute('aria-expanded',!options.hidden)
+  cast.setAttribute('aria-pressed',announce)
+  $('talkSend').textContent=announce?'廣播':'送出'
+  input.placeholder=announce?'輸入全班廣播':'輸入訊息（最多 50 字）'
+  input.disabled=fast.disabled=$('talkSend').disabled=silent
+  hint.textContent=silent?'老師已暫停你的發言':announce?'廣播會顯示在全班畫面上':all?'全班禁言中，老師仍可發言':'同房可見，請勿分享個資或網址。'
+  feed.hidden=!admin.hidden
+  if(!hosting||admin.hidden)return
+  const list=$('talkList')
+  list.replaceChildren()
+  for(const [id,o] of others){
+   const row=document.createElement('div'),name=document.createElement('span'),btn=document.createElement('button')
+   name.textContent=o.label.textContent
+   btn.textContent=muted.has(id)?'解除禁言':'個別禁言'
+   btn.onclick=()=>{if(muted.has(id))muted.delete(id);else muted.add(id);policy(links.get(id));update()}
+   row.append(name,btn);list.append(row)
+  }
+  if(!list.childElementCount)list.textContent='等待學生加入'
+ }
+ function close(){panel.hidden=admin.hidden=options.hidden=true;announce=false;input.blur();update()}
+ open.onclick=()=>{keys={};stick=[0,0];panel.hidden=false;unread=0;update();feed.scrollTop=feed.scrollHeight}
+ $('talkClose').onclick=close
+ panel.onkeydown=e=>{e.stopPropagation();if(!e.isComposing&&e.key==='Escape')close()}
+ panel.onfocusin=()=>{keys={}}
+ $('talkManage').onclick=()=>{admin.hidden=!admin.hidden;options.hidden=true;if(admin.hidden)unread=0;update();feed.scrollTop=feed.scrollHeight}
+ $('talkMute').onclick=()=>{if(!hosting)return;all=!all;for(const c of links.values())policy(c);update()}
+ cast.onclick=()=>{announce=hosting&&!announce;update();input.focus()}
+ fast.onclick=()=>{options.hidden=!options.hidden;admin.hidden=true;update();panel.scrollTop=panel.scrollHeight}
+ function clean(raw){
+  if(typeof raw!=='string'||raw.length>200)return ''
+  return raw.normalize('NFKC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim()
+ }
+ function check(t){
+  if(!t||[...t].length>50)return '請輸入 1 至 50 字'
+  const compact=t.replace(/\s/g,'')
+  if(/https?:|www[.。]|[\p{L}\d-]+[.。](?:[a-z]{2,}|台灣|公司)\b|(?:\d{1,3}\.){3}\d+/iu.test(compact))return '聊天室不開放網址'
+  if(/白痴|白癡|智障|笨蛋|去死|幹你|幹妳|他媽的|靠北|靠杯|fuck|shit/i.test(compact))return '請換個友善的說法'
+ }
+ function display(d){
+  const row=document.createElement('div'),author=document.createElement('b')
+  author.textContent=(d.cast?'📢 廣播 · ':d.teacher?'老師 · ':'')+d.name
+  if(d.teacher)row.className='fromTeacher'
+  row.append(author,document.createTextNode(d.text));feed.append(row)
+  if(feed.childElementCount>80)feed.firstChild.remove()
+  if(panel.hidden||feed.hidden){unread++;open.textContent='全班聊天 · '+unread}
+  else feed.scrollTop=feed.scrollHeight
+  if(d.cast){
+   ;(document.querySelector('dialog[open]')||document.body).append(banner);banner.textContent='📢 老師廣播　'+d.text;banner.hidden=false
+   clearTimeout(timer);timer=setTimeout(()=>banner.hidden=true,8000)
+  }
+  const label=d.id===myId?tag:others.get(d.id)?.label
+  if(!label)return
+  dropBubble(label)
+  const node=document.createElement('div')
+  node.className='speech';node.textContent=d.text;node.hidden=true;tag.before(node)
+  bubbles.set(label,{node,t:setTimeout(()=>dropBubble(label),5000)})
+ }
+ function dropBubble(label){const b=bubbles.get(label);if(b){clearTimeout(b.t);b.node.remove();bubbles.delete(label)}}
+ function position(){if(!banner.hidden&&banner.parentNode!==document.body&&!banner.parentNode.open)document.body.append(banner);for(const [label,b] of bubbles){b.node.hidden=label.hidden;b.node.style.transform=label.style.transform}}
+ function relay(id,raw,broadcast=false){
+  const teacher=id===myId,name=teacher?identity.name:others.get(id)?.p?.[0]
+  if(!name)return
+  if(!teacher&&(all||muted.has(id)))return policy(links.get(id))
+  const t=clean(raw),prev=recent.get(id),now=performance.now()
+  const error=check(t)||(!teacher&&prev&&(now-prev.at<3000?'請隔 3 秒再發言':prev.text===t?'請勿連續發送相同訊息':''))
+  if(error){if(teacher)hint.textContent=error;else send(links.get(id),{kind:'warning',error});return false}
+  recent.set(id,{text:t,at:now})
+  const packet={kind:'line',teacher,id,name,text:t,cast:teacher&&broadcast}
+  display(packet);for(const c of links.values())send(c,packet)
+  return true
+ }
+ function post(raw,quick=false){
+  if(!online||silent)return
+  const t=clean(raw),err=check(t)
+  if(err){hint.textContent=err;return}
+  if(hosting){if(!relay(myId,t,announce&&!quick))return}
+  else send(links.values().next().value,{kind:'say',text:t})
+  if(!quick)input.value=''
+  admin.hidden=options.hidden=true;announce=false;unread=0;update();feed.scrollTop=feed.scrollHeight
+ }
+ $('talkForm').onsubmit=e=>{e.preventDefault();post(input.value)}
+ for(const phrase of ['👋','👍','❤️','😂','👏','🙋','我到了！','等等我！','跟我來！','老師，我有問題！','我需要幫忙！','收到！']){
+  const b=document.createElement('button');b.textContent=phrase;b.onclick=()=>post(phrase,true);options.append(b)
+ }
+ function receive(c,d){
+  if(!online)return
+  if(hosting){
+   if(d.kind==='say')relay(c.peer,d.text)
+   if(d.kind==='chatReady')policy(c)
+   return
+  }
+  if(!others.get(c.peer)?.isHost)return
+  if(d.kind==='quiet'){silent=d.silent===true;options.hidden=true;update()}
+  if(d.kind==='warning'&&typeof d.error==='string')hint.textContent=d.error.slice(0,60)
+  if(d.kind==='line'&&typeof d.name==='string'&&d.name.length<=16&&typeof d.text==='string'&&!check(clean(d.text))&&d.teacher===(d.id===c.peer)&&(!d.cast||d.teacher))display(d)
+ }
+ function reset(){
+  clearTimeout(timer);banner.hidden=true;banner.textContent='';feed.replaceChildren();$('talkList').replaceChildren()
+  for(const label of bubbles.keys())dropBubble(label)
+  muted.clear();recent.clear();input.value='';all=silent=false;unread=0;close()
+ }
+ return {update,position,receive,reset,close,leave(id,label){dropBubble(label);muted.delete(id);recent.delete(id)}}
+})()
 function loadPeer(){
  if(window.Peer)return Promise.resolve()
  if(!peerLoad)peerLoad=new Promise((resolve,reject)=>{
@@ -576,6 +729,7 @@ function loadPeer(){
  return peerLoad
 }
 function roster(){
+ classChat.update()
  $('multi').textContent=online?'同房 '+(others.size+1):network?'連線中':'多人'
  $('multi').setAttribute('aria-pressed',online)
  $('entry').hidden=online||!!network
@@ -596,13 +750,13 @@ function openRoom(){
 }
 function removePerson(id){
  let o=others.get(id);if(!o)return
- scene.remove(o.body);o.body.traverse(m=>m.material?.dispose());o.label.remove();others.delete(id);roster()
+ classChat.leave(id,o.label);scene.remove(o.body);o.body.traverse(m=>m.material?.dispose());o.label.remove();others.delete(id);roster()
 }
 function disconnectRoom(msg=''){
  assembly=null;clearTimeout(noticeTimer);$('notice').hidden=true
  attempt++;clearTimeout(limitTimer)
  let old=network;network=null;online=false;hosting=false;locked=false;links.clear()
- old?.destroy();for(let id of others.keys())removePerson(id)
+ classChat.reset();old?.destroy();for(let id of others.keys())removePerson(id)
  $('netStatus').textContent=msg;$('roomNumber').value='';roster()
  if(msg&&!roomBox.open&&!wardrobe.open&&!pop.open)openRoom()
 }
@@ -681,6 +835,7 @@ function rally(){
  },6000)
 }
 function onClassMessage(conn,data){
+ if(data.kind!=='arrived'&&data.kind!=='rally')return classChat.receive(conn,data)
  if(!online||!Number.isSafeInteger(data.round))return
  if(hosting){
   if(data.kind!=='arrived'||assembly?.round!==data.round||!assembly.waiting.delete(conn.peer))return
@@ -691,7 +846,7 @@ function onClassMessage(conn,data){
  const [u,v,a]=data.position
  if(!valid(u,v)||Math.abs(a)>pi)return
  for(const dlg of [roomBox,pop,wardrobe])if(dlg.open)dlg.close()
- standAt(u,v,a,false)
+ classChat.close();standAt(u,v,a,false)
  notifyClass('老師集合 · 已到達指定位置')
  conn.send(payload());conn.send({kind:'arrived',round:data.round})
 }
@@ -730,7 +885,7 @@ function connectPeer(conn,seq){
 function readyRoom(){
  clearTimeout(limitTimer);online=true;applyRole(hosting);if(wardrobe.open)wardrobe.close();$('netStatus').textContent='';roster()
  if(air)visit(4)
- if(!hosting){x=-4+Math.random()*7;z=10+Math.random()*4;current=-1;air=false;first=false;yaw=0;hero.rotation.y=0;ui();roomBox.close()}
+ if(!hosting){links.values().next().value.send({kind:"chatReady"});x=-4+Math.random()*7;z=10+Math.random()*4;current=-1;air=false;first=false;yaw=0;hero.rotation.y=0;ui();roomBox.close()}
 }
 async function startRoom(host){
  if(network||!identity||identity.staff!==host)return
@@ -759,6 +914,6 @@ async function startRoom(host){
 }
 window.addEventListener('pagehide',()=>disconnectRoom())
 
-function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(wardrobe.open){requestAnimationFrame(frame);return}if(!pop.open&&!roomBox.open)move(dt);camera();mini();animateGuests(dt,now);renderer.render(scene,cam);placeTag(hero,tag);for(let o of others.values())placeTag(o.body,o.label);requestAnimationFrame(frame)}
+function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if(wardrobe.open){requestAnimationFrame(frame);return}if(!pop.open&&!roomBox.open)move(dt);camera();mini();animateGuests(dt,now);renderer.render(scene,cam);placeTag(hero,tag);for(let o of others.values())placeTag(o.body,o.label);classChat.position();requestAnimationFrame(frame)}
 window.onresize=resize;resize();home();requestAnimationFrame(frame)
 </script></html>
